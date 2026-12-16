@@ -8,15 +8,25 @@ GPU timings would have been meaningless.
 
 One CTMRG iteration at total size n (sector sizes n0 ≈ 0.59 n, n1 ≈ 0.41 n) does:
 
-| kernel | shape | multiprecision mul-adds |
+| kernel | shape | multiprecision mul-adds (operation-count estimate) |
 |---|---|---|
 | expansion F·A·F products | 4 products ≈ n0³ + 2·n0²n1 + n1²n0 | ≈ 0.6 n³ |
 | eigensolver, Al(0) (n×n) and Al(1) (n0×n0) | Householder tridiagonalisation + QL with vectors | ≈ (4/3 + 3)(n³ + n0³) ≈ 5.2 n³ |
 | projection P^T Fl P | 4 products | ≈ 1.5 n³ |
 | κ estimator (eq. 24) | 3 products | ≈ 0.4 n³ |
 
-The eigensolver dominates (about 70 %). The rest is plain matrix multiplication.
-`HSQ` prints the measured split on stderr ("time split: …"); see RESULTS.md.
+Measured split at n = 859, 512-bit, 6 iterations, 12-core Ryzen 9 9900X:
+expansion 7.6 s (6 %), **eigensolver 85.4 s (73 %)**, projection 17.3 s (15 %),
+κ 6.8 s (6 %). The eigensolver dominates. Everything else is plain matrix
+multiplication. `hsq` prints this split on stderr for every size.
+
+CPU threading is already near its useful limit, at about 14 of 24 hardware
+threads busy (12 physical cores, integer-multiply bound). The cheapest CPU win
+is algorithmic and applies to the GPU too. Do not accumulate QL rotations into
+n×n eigenvectors (≈ 3 n³). Instead, get eigenvalues from QL without vectors
+(O(n²)), eigenvectors of the tridiagonal matrix by inverse iteration (O(n²),
+fully parallel; gaps ≫ ε at this precision), and back-transform with blocked
+Householder reflectors (GEMM-shaped). Expect about 2× on the eigensolver.
 
 ## Arithmetic on the GPU
 

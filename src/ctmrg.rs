@@ -11,7 +11,11 @@
 //! z^{(a+b+c+d)/4} if no adjacent pair is doubly occupied, else 0.
 
 use crate::float::Float;
-use crate::linalg::{sym_eigen, Mat};
+use crate::linalg::{sym_eigen, sym_eigen_split, Mat};
+use std::sync::atomic::AtomicBool;
+
+/// Use the split eigensolver (QL values + inverse-iteration vectors); else full tred2/tql2.
+pub static SPLIT_EIG: AtomicBool = AtomicBool::new(true);
 use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 use std::time::Instant;
 
@@ -83,10 +87,16 @@ impl<T: Float> State<T> {
         prof(0, t0);
 
         let t0 = Instant::now();
-        let (w0, v0) = sym_eigen(&al0);
-        let (w1, v1) = sym_eigen(&al1);
-        prof(1, t0);
-        let t0 = Instant::now();
+        let split = SPLIT_EIG.load(Relaxed);
+        let (w0, w1, e0, e1, f0, f1) = if split {
+            let e0 = sym_eigen_split(&al0);
+            let e1 = sym_eigen_split(&al1);
+            (e0.vals.clone(), e1.vals.clone(), Some(e0), Some(e1), None, None)
+        } else {
+            let (w0, v0) = sym_eigen(&al0);
+            let (w1, v1) = sym_eigen(&al1);
+            (w0, w1, None, None, Some(v0), Some(v1))
+        };
 
         // merge spectra and select the nkeep largest
         let mut all: Vec<(T, u8, usize)> = Vec::with_capacity(w0.len() + w1.len());
@@ -106,8 +116,13 @@ impl<T: Float> State<T> {
         let top = all[0].0;
         let spectrum: Vec<(T, u8)> = all.iter().map(|x| (x.0 / top, x.1)).collect();
 
-        let p0 = v0.select_cols(&sel0); // (n0+n1) x n0'
-        let p1 = v1.select_cols(&sel1); // n0 x n1'
+        let (p0, p1) = if split {
+            (e0.unwrap().vectors(&sel0), e1.unwrap().vectors(&sel1))
+        } else {
+            (f0.unwrap().select_cols(&sel0), f1.unwrap().select_cols(&sel1))
+        };
+        prof(1, t0);
+        let t0 = Instant::now();
         let a0n: Vec<T> = sel0.iter().map(|&i| w0[i] / top).collect();
         let a1n: Vec<T> = sel1.iter().map(|&i| w1[i] / top).collect();
 

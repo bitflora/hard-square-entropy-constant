@@ -76,6 +76,7 @@ fn parse_args() -> Args {
             "--bound-min" => a.bound_min = val.parse().unwrap(),
             "--checkpoint" => a.checkpoint = Some(val),
             "--resume" => a.resume = Some(val),
+            "--eig" => ctmrg::SPLIT_EIG.store(val == "split", std::sync::atomic::Ordering::Relaxed),
             "--margin" => a.margin = val.parse().unwrap(),
             "--out" => a.out = Some(val),
             "--sizes" => a.sizes = Some(val.split(',').map(|s| s.parse().unwrap()).collect()),
