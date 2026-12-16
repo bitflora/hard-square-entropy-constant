@@ -16,11 +16,11 @@ use crate::float::Float;
 #[derive(Clone, Copy, Debug)]
 pub struct MpF<const L: usize> {
     neg: bool,
-    exp: i64,
+    exp: i32,
     m: [u64; L],
 }
 
-const ZERO_EXP: i64 = i64::MIN / 4;
+const ZERO_EXP: i32 = i32::MIN / 4;
 
 impl<const L: usize> MpF<L> {
     pub const BITS: u32 = 64 * L as u32;
@@ -37,7 +37,7 @@ impl<const L: usize> MpF<L> {
 
     /// Normalise a mantissa held in `m` plus a guard limb `g` (below m[0]).
     #[inline]
-    fn normalize(neg: bool, mut exp: i64, mut m: [u64; L], mut g: u64) -> Self {
+    fn normalize(neg: bool, mut exp: i32, mut m: [u64; L], mut g: u64) -> Self {
         // whole-limb shifts
         let mut shifts = 0;
         while m[L - 1] == 0 {
@@ -58,7 +58,7 @@ impl<const L: usize> MpF<L> {
                 m[i] = (m[i] << lz) | (m[i - 1] >> (64 - lz));
             }
             m[0] = (m[0] << lz) | (g >> (64 - lz));
-            exp -= lz as i64;
+            exp -= lz as i32;
         }
         MpF { neg, exp, m }
     }
@@ -119,7 +119,7 @@ impl<const L: usize> MpF<L> {
             return *a;
         }
         let (big, small) = if Self::cmp_mag(a, b) == Ordering::Less { (b, a) } else { (a, b) };
-        let d = (big.exp - small.exp) as u64;
+        let d = (big.exp as i64 - small.exp as i64) as u64;
         if d > 64 * (L as u64 + 1) {
             return *big;
         }
@@ -215,7 +215,7 @@ impl<const L: usize> MpF<L> {
         m[L - 1] = mant << lz;
         // mant << lz has top bit set; value = (mant<<lz) * 2^(exp - lz)
         // our value = m[L-1] * 2^(64(L-1)) * 2^(e' - 64L) = m[L-1] * 2^(e' - 64)
-        MpF { neg, exp: exp - lz as i64 + 64, m }
+        MpF { neg, exp: (exp - lz as i64 + 64) as i32, m }
     }
 
     pub fn to_f64_impl(&self) -> f64 {
@@ -314,7 +314,7 @@ impl<const L: usize> MpF<L> {
             }
         }
         // shift by (exp - 64L)
-        let sh = self.exp - 64 * L as i64;
+        let sh = self.exp as i64 - 64 * L as i64;
         if sh >= 0 {
             let q = (sh / 64) as usize;
             let r = (sh % 64) as u32;
@@ -388,6 +388,179 @@ impl<const L: usize> MpF<L> {
             }
         }
         if neg { -v } else { v }
+    }
+}
+
+/// Capacity (limbs) of the fused accumulator; supports L + 2 <= ACC_W.
+const ACC_W: usize = 18;
+
+/// Fused multiply-accumulate: a signed two's-complement fixed-point integer of
+/// L + 2 limbs, scaled so that one unit is 2^(emax - 64(L+1)), where emax is the
+/// largest exponent seen. Products a*b are added from their short product (top
+/// L + 1 limbs) with a single shift and carry chain, with no per-term
+/// normalisation. The top limb is headroom for up to 2^62 terms. Error per term
+/// is at most one unit, i.e. 2^-(64(L+1)) relative to the largest term.
+#[derive(Clone, Copy, Debug)]
+pub struct MpAcc<const L: usize> {
+    emax: i64,
+    started: bool,
+    a: [u64; ACC_W],
+}
+
+impl<const L: usize> MpAcc<L> {
+    #[inline]
+    pub fn new() -> Self {
+        debug_assert!(L + 2 <= ACC_W);
+        MpAcc { emax: 0, started: false, a: [0; ACC_W] }
+    }
+
+    /// Arithmetic shift right by d bits over the L + 2 active limbs.
+    #[inline]
+    fn sar(&mut self, d: u64) {
+        let w = L + 2;
+        let fill = if (self.a[w - 1] as i64) < 0 { u64::MAX } else { 0 };
+        if d >= 64 * w as u64 {
+            for i in 0..w {
+                self.a[i] = fill;
+            }
+            return;
+        }
+        let q = (d / 64) as usize;
+        let r = (d % 64) as u32;
+        for i in 0..w {
+            let lo = if i + q < w { self.a[i + q] } else { fill };
+            let hi = if i + q + 1 < w { self.a[i + q + 1] } else { fill };
+            self.a[i] = if r == 0 { lo } else { (lo >> r) | (hi << (64 - r)) };
+        }
+    }
+
+    /// Add (-1)^neg * P * 2^(e - 64(L+1)), P given as limbs p[0..=L] (p[L+1] = 0).
+    #[inline]
+    fn add_raw(&mut self, neg: bool, e: i64, p: &[u64; ACC_W]) {
+        let w = L + 2;
+        if !self.started {
+            self.started = true;
+            self.emax = e;
+        } else if e > self.emax {
+            self.sar((e - self.emax) as u64);
+            self.emax = e;
+        }
+        let s = (self.emax - e) as u64;
+        if s >= 64 * (L as u64 + 1) {
+            return;
+        }
+        let q = (s / 64) as usize;
+        let r = (s % 64) as u32;
+        let n = L + 1 - q;
+        if !neg {
+            let mut carry = false;
+            for t in 0..n {
+                let lo = p[t + q];
+                let hi = p[t + q + 1];
+                let v = if r == 0 { lo } else { (lo >> r) | (hi << (64 - r)) };
+                let (s1, c1) = self.a[t].overflowing_add(v);
+                let (s2, c2) = s1.overflowing_add(carry as u64);
+                self.a[t] = s2;
+                carry = c1 | c2;
+            }
+            let mut t = n;
+            while carry && t < w {
+                let (s1, c1) = self.a[t].overflowing_add(1);
+                self.a[t] = s1;
+                carry = c1;
+                t += 1;
+            }
+        } else {
+            let mut borrow = false;
+            for t in 0..n {
+                let lo = p[t + q];
+                let hi = p[t + q + 1];
+                let v = if r == 0 { lo } else { (lo >> r) | (hi << (64 - r)) };
+                let (s1, c1) = self.a[t].overflowing_sub(v);
+                let (s2, c2) = s1.overflowing_sub(borrow as u64);
+                self.a[t] = s2;
+                borrow = c1 | c2;
+            }
+            let mut t = n;
+            while borrow && t < w {
+                let (s1, c1) = self.a[t].overflowing_sub(1);
+                self.a[t] = s1;
+                borrow = c1;
+                t += 1;
+            }
+        }
+    }
+
+    /// acc += x * y
+    #[inline]
+    pub fn add_prod(&mut self, x: &MpF<L>, y: &MpF<L>) {
+        if x.is_zero() || y.is_zero() {
+            return;
+        }
+        let mut prod = [0u64; 2 * ACC_W];
+        for i in 0..L {
+            let ai = x.m[i] as u128;
+            let mut carry: u128 = 0;
+            let j0 = (L - 2).saturating_sub(i);
+            for j in j0..L {
+                let t = ai * y.m[j] as u128 + prod[i + j] as u128 + carry;
+                prod[i + j] = t as u64;
+                carry = t >> 64;
+            }
+            prod[i + L] = carry as u64;
+        }
+        let mut p = [0u64; ACC_W];
+        p[..=L].copy_from_slice(&prod[L - 1..=2 * L - 1]);
+        self.add_raw(x.neg != y.neg, x.exp as i64 + y.exp as i64, &p);
+    }
+
+    /// acc += x
+    #[inline]
+    pub fn add(&mut self, x: &MpF<L>) {
+        if x.is_zero() {
+            return;
+        }
+        let mut p = [0u64; ACC_W];
+        p[1..=L].copy_from_slice(&x.m);
+        self.add_raw(x.neg, x.exp as i64, &p);
+    }
+
+    pub fn result(&self) -> MpF<L> {
+        if !self.started {
+            return MpF::zero();
+        }
+        let w = L + 2;
+        let mut m = self.a;
+        let neg = (m[w - 1] as i64) < 0;
+        if neg {
+            let mut carry = true;
+            for i in 0..w {
+                let (v, c) = (!m[i]).overflowing_add(carry as u64);
+                m[i] = v;
+                carry = c;
+            }
+        }
+        let mut t = w;
+        while t > 0 && m[t - 1] == 0 {
+            t -= 1;
+        }
+        if t == 0 {
+            return MpF::zero();
+        }
+        let t = t - 1;
+        let msb = 64 * t as i64 + 63 - m[t].leading_zeros() as i64;
+        let shift = msb - (64 * L as i64 - 1);
+        let limb = |i: i64| -> u64 { if i < 0 || i >= w as i64 { 0 } else { m[i as usize] } };
+        let mut out = [0u64; L];
+        for (j, o) in out.iter_mut().enumerate() {
+            let pos = 64 * j as i64 + shift;
+            let q = pos.div_euclid(64);
+            let r = pos.rem_euclid(64) as u32;
+            let lo = limb(q);
+            let hi = limb(q + 1);
+            *o = if r == 0 { lo } else { (lo >> r) | (hi << (64 - r)) };
+        }
+        MpF { neg, exp: (shift + self.emax - 64) as i32, m: out }
     }
 }
 
@@ -491,6 +664,23 @@ impl<const L: usize> PartialOrd for MpF<L> {
 }
 
 impl<const L: usize> Float for MpF<L> {
+    type Acc = MpAcc<L>;
+    #[inline]
+    fn acc_new() -> MpAcc<L> {
+        MpAcc::new()
+    }
+    #[inline]
+    fn acc_prod(acc: &mut MpAcc<L>, a: &Self, b: &Self) {
+        acc.add_prod(a, b)
+    }
+    #[inline]
+    fn acc_add(acc: &mut MpAcc<L>, a: &Self) {
+        acc.add(a)
+    }
+    #[inline]
+    fn acc_get(acc: &MpAcc<L>) -> Self {
+        acc.result()
+    }
     fn zero() -> Self {
         Self::zero()
     }
@@ -513,7 +703,7 @@ impl<const L: usize> Float for MpF<L> {
     }
     fn eps() -> Self {
         let mut e = Self::one();
-        e.exp -= Self::BITS as i64 - 2;
+        e.exp -= Self::BITS as i32 - 2;
         e
     }
     fn to_dec(&self, digits: usize) -> String {
@@ -531,7 +721,7 @@ impl<const L: usize> Float for MpF<L> {
     }
     fn write_raw(&self, out: &mut Vec<u8>) {
         out.push(self.neg as u8);
-        out.extend_from_slice(&self.exp.to_le_bytes());
+        out.extend_from_slice(&(self.exp as i64).to_le_bytes());
         for l in &self.m {
             out.extend_from_slice(&l.to_le_bytes());
         }
@@ -543,7 +733,7 @@ impl<const L: usize> Float for MpF<L> {
         for (i, l) in m.iter_mut().enumerate() {
             *l = u64::from_le_bytes(b[9 + 8 * i..17 + 8 * i].try_into().unwrap());
         }
-        (MpF { neg, exp, m }, 9 + 8 * L)
+        (MpF { neg, exp: exp as i32, m }, 9 + 8 * L)
     }
     fn from_mp_parts(neg: bool, exp: i64, limbs: &[u64]) -> Self {
         let ls = limbs.len();
@@ -554,7 +744,7 @@ impl<const L: usize> Float for MpF<L> {
         for k in 0..L.min(ls) {
             m[L - 1 - k] = limbs[ls - 1 - k];
         }
-        MpF { neg, exp, m }
+        MpF { neg, exp: exp as i32, m }
     }
     fn name() -> String {
         format!("MpF<{}> ({} bits, ~{} digits)", L, 64 * L, (64.0 * L as f64 * 0.30103) as u32)
@@ -578,6 +768,47 @@ mod tests {
         assert!((M::from_f64(2.0).sqrt().to_f64() - 2f64.sqrt()).abs() < 1e-15);
         assert_eq!(M::from_f64(1.0 / 3.0).to_f64(), 1.0 / 3.0);
         assert_eq!(M::from_f64(1e-300).to_f64(), 1e-300);
+    }
+
+    #[test]
+    fn fused_acc() {
+        // compare fused dot product (L=4) against naive sum at L=8
+        let mut seed = 7u64;
+        let mut rnd = || {
+            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            ((seed >> 11) as f64 / (1u64 << 53) as f64 - 0.5) * 10f64.powi(((seed >> 3) % 40) as i32 - 20)
+        };
+        for trial in 0..200 {
+            let n = 1 + trial * 7 % 300;
+            let xs: Vec<f64> = (0..n).map(|_| rnd()).collect();
+            let ys: Vec<f64> = (0..n).map(|_| rnd()).collect();
+            let mut acc = MpAcc::<4>::new();
+            let mut naive = MpF::<8>::zero();
+            for (x, y) in xs.iter().zip(&ys) {
+                acc.add_prod(&M::from_f64(*x), &M::from_f64(*y));
+                naive += MpF::<8>::from_f64(*x) * MpF::<8>::from_f64(*y);
+                if trial % 3 == 0 {
+                    acc.add(&M::from_f64(*y));
+                    naive += MpF::<8>::from_f64(*y);
+                }
+            }
+            let r = acc.result();
+            let scale: f64 = xs.iter().zip(&ys).map(|(x, y)| (x * y).abs() + y.abs()).fold(0.0, f64::max);
+            let d = MpF::<8>::parse_decimal(&r.to_decimal(120)) - naive;
+            // r.to_decimal truncates at 1e-120; compare relative to the largest term
+            let err = d.abs().to_f64();
+            assert!(err <= scale * 1e-73 + 1e-119, "trial {trial}: err {err:e} scale {scale:e}");
+        }
+        // exact cancellation and sign
+        let mut acc = MpAcc::<4>::new();
+        acc.add_prod(&M::from_f64(3.0), &M::from_f64(-2.0));
+        acc.add(&M::from_f64(5.5));
+        assert_eq!(acc.result().to_f64(), -0.5);
+        let mut acc = MpAcc::<4>::new();
+        acc.add(&M::from_f64(1e-30));
+        acc.add_prod(&M::from_f64(1e10), &M::from_f64(1e10));
+        acc.add_prod(&M::from_f64(-1e10), &M::from_f64(1e10));
+        assert!((acc.result().to_f64() - 1e-30).abs() < 1e-45); // 1e-50 relative: kept
     }
 
     #[test]
@@ -615,6 +846,31 @@ mod bench {
         let tfma = t.elapsed().as_secs_f64() / n as f64;
         println!("L={L:2} ({:3} bits): mul {:5.1} ns  mul+add {:5.1} ns  [{:?}]", 64 * L, tm * 1e9, tfma * 1e9, (x.to_f64(), s.to_f64()));
     }
+    fn run_dot<const L: usize>() {
+        let n = 1000;
+        let xs: Vec<MpF<L>> = (0..n).map(|i| MpF::<L>::from_f64(1.0 + i as f64 * 1e-3) / MpF::<L>::from_f64(3.0)).collect();
+        let ys: Vec<MpF<L>> = (0..n).map(|i| MpF::<L>::from_f64(0.5 - i as f64 * 1e-3) / MpF::<L>::from_f64(7.0)).collect();
+        let reps = 2000;
+        let t = Instant::now();
+        let mut tot = MpF::<L>::zero();
+        for _ in 0..reps {
+            let mut a = MpAcc::<L>::new();
+            for (x, y) in xs.iter().zip(&ys) {
+                a.add_prod(x, y);
+            }
+            tot += a.result();
+        }
+        let dt = t.elapsed().as_secs_f64() / (reps * n) as f64;
+        println!("L={L:2}: fused dot {:5.1} ns/term [{}]", dt * 1e9, tot.to_f64());
+    }
+    #[test]
+    #[ignore]
+    fn bench_dot() {
+        run_dot::<8>();
+        run_dot::<11>();
+        run_dot::<12>();
+    }
+
     #[test]
     #[ignore]
     fn bench_ops() {

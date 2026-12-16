@@ -11,11 +11,9 @@
 //! z^{(a+b+c+d)/4} if no adjacent pair is doubly occupied, else 0.
 
 use crate::float::Float;
-use crate::linalg::{sym_eigen, sym_eigen_split, Mat};
-use std::sync::atomic::AtomicBool;
+use crate::linalg::{dot, gemm_nn, gemm_nt, packed_eigen, poff, Mat, Packed, SyncPtr};
+use rayon::prelude::*;
 
-/// Use the split eigensolver (QL values + inverse-iteration vectors); else full tred2/tql2.
-pub static SPLIT_EIG: AtomicBool = AtomicBool::new(true);
 use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 use std::time::Instant;
 
@@ -69,34 +67,65 @@ impl<T: Float> State<T> {
     }
 
     /// One CTMRG expansion + truncation to `nkeep` total states.
-    pub fn step(&self, nkeep: usize) -> (State<T>, StepInfo<T>) {
+    ///
+    /// Low-memory form: Al(0) and Al(1) are built directly in packed lower
+    /// storage, diagonalised in place (no Q), and only the kept eigenvectors
+    /// are formed, as rows (P^T). All products are tiled GEMMs on row slices,
+    /// with no transposed copies of the big operands. Peak memory is about
+    /// 2.3 n^2 numbers (n = total kept states).
+    pub fn step(self, nkeep: usize) -> (State<T>, StepInfo<T>) {
         let z4 = self.z4;
         let z2 = z4 * z4;
+        let z8 = z4.sqrt();
         let (n0, n1) = (self.n0(), self.n1());
+        let n = n0 + n1;
         let t0 = Instant::now();
-        let f10 = self.f01.transpose();
-        let fa0 = self.f00.scale_cols(&self.a0); // F00 A0
-        let f01a1 = self.f01.scale_cols(&self.a1); // F01 A1
-        let t00 = fa0.matmul(&self.f00); // F00 A0 F00
-        let t01 = f01a1.matmul(&f10); // F01 A1 F10
-        let p = t00.add(&t01.scale(z4)); // Al(0) block (0,0)
-        let q = fa0.matmul(&self.f01).scale(z4); // block (0,1)
-        let r = f10.scale_cols(&self.a0).matmul(&self.f01).scale(z2); // block (1,1)
-        let al0 = Mat::block2(&p, &q, &q.transpose(), &r);
-        let al1 = p.scale(z4);
+        let sa0: Vec<T> = self.a0.iter().map(|x| x.sqrt()).collect();
+        let sa1: Vec<T> = self.a1.iter().map(|x| x.sqrt()).collect();
+        // Al(0) (n x n, packed lower):
+        //   [[p, q], [q^T, r]],  p = F00 A0 F00 + z4 F01 A1 F10,
+        //   q = z4 F00 A0 F01,   r = z2 F10 A0 F01.
+        // With R = [F00 sqrt(A0) | z^(1/8) F01 sqrt(A1)] (n0 x n): p = R R^T.
+        let mut al0 = Packed::<T>::zeros(n);
+        {
+            let mut rm = Mat::zeros(n0, n);
+            rm.d.par_chunks_mut(n).enumerate().for_each(|(i, row)| {
+                for k in 0..n0 {
+                    row[k] = self.f00.d[i * n0 + k] * sa0[k];
+                }
+                for k in 0..n1 {
+                    row[n0 + k] = self.f01.d[i * n1 + k] * sa1[k] * z8;
+                }
+            });
+            let out = SyncPtr(al0.d.as_mut_ptr());
+            gemm_nt(n0, n0, n, |i| rm.row(i), |j| rm.row(j), true, |i, j, v| unsafe {
+                *out.get().add(poff(i) + j) = v;
+            });
+            // q^T block: rows n0.., cols 0..n0 : (q^T)[j][i] = z4 sum_k f01[k][j] a0[k] f00[i][k]
+            // = z4 * (G R0^T)[j][i] with G = F10 sqrt(A0) (n1 x n0), R0 = F00 sqrt(A0).
+            let mut g = Mat::zeros(n1, n0);
+            g.d.par_chunks_mut(n0).enumerate().for_each(|(j, row)| {
+                for k in 0..n0 {
+                    row[k] = self.f01.d[k * n1 + j] * sa0[k];
+                }
+            });
+            gemm_nt(n1, n0, n0, |j| g.row(j), |i| &rm.row(i)[..n0], false, |j, i, v| unsafe {
+                *out.get().add(poff(n0 + j) + i) = v * z4;
+            });
+            drop(rm);
+            gemm_nt(n1, n1, n0, |i| g.row(i), |j| g.row(j), true, |i, j, v| unsafe {
+                *out.get().add(poff(n0 + i) + n0 + j) = v * z2;
+            });
+        }
+        // Al(1) = z4 p (n0 x n0): the first poff(n0) packed entries of Al(0).
+        let mut al1 = Packed::<T>::zeros(n0);
+        al1.d.par_iter_mut().zip(al0.d[..poff(n0)].par_iter()).for_each(|(x, y)| *x = *y * z4);
         prof(0, t0);
 
         let t0 = Instant::now();
-        let split = SPLIT_EIG.load(Relaxed);
-        let (w0, w1, e0, e1, f0, f1) = if split {
-            let e0 = sym_eigen_split(&al0);
-            let e1 = sym_eigen_split(&al1);
-            (e0.vals.clone(), e1.vals.clone(), Some(e0), Some(e1), None, None)
-        } else {
-            let (w0, v0) = sym_eigen(&al0);
-            let (w1, v1) = sym_eigen(&al1);
-            (w0, w1, None, None, Some(v0), Some(v1))
-        };
+        let e1 = packed_eigen(al1);
+        let e0 = packed_eigen(al0);
+        let (w0, w1) = (e0.vals.clone(), e1.vals.clone());
 
         // merge spectra and select the nkeep largest
         let mut all: Vec<(T, u8, usize)> = Vec::with_capacity(w0.len() + w1.len());
@@ -115,42 +144,72 @@ impl<T: Float> State<T> {
         assert!(!sel0.is_empty() && !sel1.is_empty(), "empty sector");
         let top = all[0].0;
         let spectrum: Vec<(T, u8)> = all.iter().map(|x| (x.0 / top, x.1)).collect();
-
-        let (p0, p1) = if split {
-            (e0.unwrap().vectors(&sel0), e1.unwrap().vectors(&sel1))
-        } else {
-            (f0.unwrap().select_cols(&sel0), f1.unwrap().select_cols(&sel1))
-        };
+        drop(all);
+        let p1t = e1.vectors_t(&sel1); // k1 x n0
+        let p0t = e0.vectors_t(&sel0); // k0 x n
         prof(1, t0);
+
         let t0 = Instant::now();
         let a0n: Vec<T> = sel0.iter().map(|&i| w0[i] / top).collect();
         let a1n: Vec<T> = sel1.iter().map(|&i| w1[i] / top).collect();
-
-        // expanded half-row transfer matrices
-        let zero00 = Mat::zeros(n1, n1);
-        let fl00 = Mat::block2(&self.f00, &self.f01.scale(z4), &f10.scale(z4), &zero00);
-        let fl01 = Mat::vstack(&self.f00.scale(z4), &f10.scale(z2)); // (n0+n1) x n0
-        let p0t = p0.transpose();
-        let mut f00n = p0t.matmul(&fl00.matmul(&p0));
-        let mut f01n = p0t.matmul(&fl01.matmul(&p1));
-        // symmetrise f00 (kills roundoff asymmetry)
-        let m = f00n.rows;
-        let half = T::from_f64(0.5);
-        for i in 0..m {
-            for j in 0..i {
-                let s = (f00n.at(i, j) + f00n.at(j, i)) * half;
-                f00n.set(i, j, s);
-                f00n.set(j, i, s);
-            }
+        let (k0, k1) = (sel0.len(), sel1.len());
+        // Fl00 = [[F00, z4 F01], [z4 F10, 0]] (n x n), Fl01 = [z4 F00; z2 F10] (n x n0).
+        // W^T = P0^T Fl00 (k0 x n), X^T = P1^T Fl01^T (k1 x n).
+        let f00 = &self.f00;
+        let f01 = &self.f01;
+        let mut wt = Mat::<T>::zeros(k0, n);
+        {
+            let out = SyncPtr(wt.d.as_mut_ptr());
+            // cols j < n0: sum_k Pa[c][k] f00[j][k]  (+ z4 sum_k Pb[c][k] f01[j][k], second pass)
+            gemm_nt(k0, n0, n0, |c| &p0t.row(c)[..n0], |j| f00.row(j), false, |c, j, v| unsafe {
+                *out.get().add(c * n + j) = v;
+            });
+            gemm_nt(k0, n0, n1, |c| &p0t.row(c)[n0..], |j| f01.row(j), false, |c, j, v| unsafe {
+                let p = out.get().add(c * n + j);
+                *p = *p + v * z4;
+            });
+            // cols n0 + j: z4 sum_k Pa[c][k] f01[k][j]
+            gemm_nn(k0, n1, n0, |c| &p0t.row(c)[..n0], |k, j| f01.d[k * n1 + j], false, |c, j, v| unsafe {
+                *out.get().add(c * n + n0 + j) = v * z4;
+            });
         }
+        let mut xt = Mat::<T>::zeros(k1, n);
+        {
+            let out = SyncPtr(xt.d.as_mut_ptr());
+            gemm_nt(k1, n0, n0, |c| p1t.row(c), |j| f00.row(j), false, |c, j, v| unsafe {
+                *out.get().add(c * n + j) = v * z4;
+            });
+            gemm_nn(k1, n1, n0, |c| p1t.row(c), |k, j| f01.d[k * n1 + j], false, |c, j, v| unsafe {
+                *out.get().add(c * n + n0 + j) = v * z2;
+            });
+        }
+        drop(self);
+        drop(p1t);
+        let mut f00n = Mat::<T>::zeros(k0, k0);
+        {
+            let out = SyncPtr(f00n.d.as_mut_ptr());
+            gemm_nt(k0, k0, n, |c| p0t.row(c), |d| wt.row(d), true, |c, d, v| unsafe {
+                *out.get().add(c * k0 + d) = v;
+                *out.get().add(d * k0 + c) = v;
+            });
+        }
+        drop(wt);
+        let mut f01n = Mat::<T>::zeros(k0, k1);
+        {
+            let out = SyncPtr(f01n.d.as_mut_ptr());
+            gemm_nt(k0, k1, n, |c| p0t.row(c), |d| xt.row(d), false, |c, d, v| unsafe {
+                *out.get().add(c * k1 + d) = v;
+            });
+        }
+        drop(xt);
+        drop(p0t);
         // normalise F to max |entry| = 1
         let fm = f00n.max_abs();
         let fm1 = f01n.max_abs();
         let fmax = if fm > fm1 { fm } else { fm1 };
         let inv = T::one() / fmax;
-        f00n = f00n.scale(inv);
-        f01n = f01n.scale(inv);
-        let _ = (n0, n1);
+        f00n.d.par_iter_mut().for_each(|x| *x *= inv);
+        f01n.d.par_iter_mut().for_each(|x| *x *= inv);
         prof(2, t0);
         (State { a0: a0n, a1: a1n, f00: f00n, f01: f01n, z4 }, StepInfo { spectrum })
     }
@@ -166,30 +225,102 @@ impl<T: Float> State<T> {
     fn kappa_inner(&self) -> T {
         let z4 = self.z4;
         let z2 = z4 * z4;
+        let (n0, n1) = (self.n0(), self.n1());
         let sa0: Vec<T> = self.a0.iter().map(|x| x.sqrt()).collect();
         let sa1: Vec<T> = self.a1.iter().map(|x| x.sqrt()).collect();
-        let b00 = self.f00.scale_rows(&sa0).scale_cols(&sa0);
-        let b01 = self.f01.scale_rows(&sa0).scale_cols(&sa1);
-        // N1
-        let mut n1 = T::zero();
+        // B = sqrt(A) F sqrt(A)
+        let mut b00 = Mat::zeros(n0, n0);
+        b00.d.par_chunks_mut(n0.max(1)).enumerate().for_each(|(i, row)| {
+            for j in 0..n0 {
+                row[j] = sa0[i] * self.f00.d[i * n0 + j] * sa0[j];
+            }
+        });
+        let mut b01 = Mat::zeros(n0, n1);
+        b01.d.par_chunks_mut(n1.max(1)).enumerate().for_each(|(i, row)| {
+            for j in 0..n1 {
+                row[j] = sa0[i] * self.f01.d[i * n1 + j] * sa1[j];
+            }
+        });
+        // N1 = sum a^4
+        let mut c = T::acc_new();
         for x in self.a0.iter().chain(self.a1.iter()) {
             let x2 = *x * *x;
-            n1 += x2 * x2;
+            T::acc_prod(&mut c, &x2, &x2);
         }
-        // D = sum_{ab} Tr B(a,b) B(b,a)... with A^2: Tr A(a)^2 F A(b)^2 F = Tr (B B^T)^... use
-        // C(x,y) = A(x) F(x,y) A(y)  -> D = sum_{ab} ||C(a,b)||_F^2
-        let c00 = self.f00.scale_rows(&self.a0).scale_cols(&self.a0);
-        let c01 = self.f01.scale_rows(&self.a0).scale_cols(&self.a1);
-        let d = c00.frob_dot(&c00) + c01.frob_dot(&c01) * T::from_f64(2.0);
-        // N2
-        let s = b00.matmul(&b00);
-        let sb01 = s.matmul(&b01);
-        let u = b01.transpose().matmul(&b01);
-        let n2 = s.frob_dot(&s)
-            + b01.frob_dot(&sb01) * T::from_f64(4.0) * z4
-            + u.frob_dot(&u) * T::from_f64(2.0) * z2;
-        n1 * n2 / (d * d)
+        let n1s = T::acc_get(&c);
+        // D = sum_ab ||A(a) F(a,b) A(b)||_F^2
+        let d = {
+            let p: Vec<T> = (0..n0)
+                .into_par_iter()
+                .map(|i| {
+                    let mut c = T::acc_new();
+                    for j in 0..n0 {
+                        let x = self.a0[i] * self.f00.d[i * n0 + j] * self.a0[j];
+                        T::acc_prod(&mut c, &x, &x);
+                    }
+                    for j in 0..n1 {
+                        let x = self.a0[i] * self.f01.d[i * n1 + j] * self.a1[j];
+                        let x2 = x + x;
+                        T::acc_prod(&mut c, &x, &x2);
+                    }
+                    T::acc_get(&c)
+                })
+                .collect();
+            sum(&p)
+        };
+        // N2 = ||B00^2||^2 + 4 z4 ||B00 B01||^2 + 2 z2 ||B01^T B01||^2
+        let s_sq = sym_gram_sq(n0, n0, |i| b00.row(i));
+        let mut y = Mat::<T>::zeros(n0, n1);
+        {
+            let out = SyncPtr(y.d.as_mut_ptr());
+            gemm_nn(n0, n1, n0, |i| b00.row(i), |k, j| b01.d[k * n1 + j], false, |i, j, v| unsafe {
+                *out.get().add(i * n1 + j) = v;
+            });
+        }
+        let y_sq = frob_sq(&y);
+        drop(y);
+        let b10 = b01.transpose();
+        let u_sq = sym_gram_sq(n1, n0, |i| b10.row(i));
+        let n2 = s_sq + y_sq * T::from_f64(4.0) * z4 + u_sq * T::from_f64(2.0) * z2;
+        n1s * n2 / (d * d)
     }
+}
+
+/// Sum of a vector with the fused accumulator.
+fn sum<T: Float>(v: &[T]) -> T {
+    let mut c = T::acc_new();
+    for x in v {
+        T::acc_add(&mut c, x);
+    }
+    T::acc_get(&c)
+}
+
+/// ||M||_F^2 for M = X X^T (m x m, X given by rows of length k), from the lower triangle.
+fn sym_gram_sq<'a, T: Float + 'a>(m: usize, k: usize, x: impl Fn(usize) -> &'a [T] + Sync) -> T {
+    let mut g = Packed::<T>::zeros(m);
+    let out = SyncPtr(g.d.as_mut_ptr());
+    gemm_nt(m, m, k, &x, &x, true, |i, j, v| unsafe {
+        *out.get().add(poff(i) + j) = v;
+    });
+    let p: Vec<T> = (0..m)
+        .into_par_iter()
+        .map(|i| {
+            let row = g.row(i);
+            let mut c = T::acc_new();
+            for j in 0..i {
+                let x2 = row[j] + row[j];
+                T::acc_prod(&mut c, &row[j], &x2);
+            }
+            T::acc_prod(&mut c, &row[i], &row[i]);
+            T::acc_get(&c)
+        })
+        .collect();
+    sum(&p)
+}
+
+fn frob_sq<T: Float>(m: &Mat<T>) -> T {
+    let p: Vec<T> = m.d.par_chunks(1024).map(|ch| dot(ch, ch)).collect();
+    sum(&p)
 }
 
 /// Run CTMRG at fixed size `nkeep` until kappa changes by less than the target
@@ -233,29 +364,49 @@ const MAGIC: &[u8; 8] = b"HSQCTM01";
 
 impl<T: Float> State<T> {
     /// Binary checkpoint: magic, type name, n0, n1, z4, a0, a1, f00, f01.
+    /// Streamed through a buffer (no in-memory copy of the state).
     pub fn save(&self, path: &str) -> std::io::Result<u64> {
-        let mut out = Vec::new();
-        out.extend_from_slice(MAGIC);
-        let name = T::name();
-        out.extend_from_slice(&(name.len() as u64).to_le_bytes());
-        out.extend_from_slice(name.as_bytes());
-        out.extend_from_slice(&(self.n0() as u64).to_le_bytes());
-        out.extend_from_slice(&(self.n1() as u64).to_le_bytes());
-        self.z4.write_raw(&mut out);
-        for x in self.a0.iter().chain(&self.a1).chain(&self.f00.d).chain(&self.f01.d) {
-            x.write_raw(&mut out);
-        }
+        use std::io::Write;
         let tmp = format!("{path}.tmp");
-        std::fs::write(&tmp, &out)?;
+        let mut w = std::io::BufWriter::with_capacity(1 << 22, std::fs::File::create(&tmp)?);
+        let mut total = 0u64;
+        let mut put = |w: &mut std::io::BufWriter<std::fs::File>, b: &[u8]| -> std::io::Result<()> {
+            total += b.len() as u64;
+            w.write_all(b)
+        };
+        put(&mut w, MAGIC)?;
+        let name = T::name();
+        put(&mut w, &(name.len() as u64).to_le_bytes())?;
+        put(&mut w, name.as_bytes())?;
+        put(&mut w, &(self.n0() as u64).to_le_bytes())?;
+        put(&mut w, &(self.n1() as u64).to_le_bytes())?;
+        let mut buf = Vec::with_capacity(256);
+        let mut el = |w: &mut std::io::BufWriter<std::fs::File>, x: &T| -> std::io::Result<()> {
+            buf.clear();
+            x.write_raw(&mut buf);
+            put(w, &buf)
+        };
+        el(&mut w, &self.z4)?;
+        for x in self.a0.iter().chain(&self.a1).chain(&self.f00.d).chain(&self.f01.d) {
+            el(&mut w, x)?;
+        }
+        w.flush()?;
+        drop(w);
         std::fs::rename(&tmp, path)?;
-        Ok(out.len() as u64)
+        Ok(total)
     }
 
     pub fn load(path: &str) -> std::io::Result<Self> {
-        let b = std::fs::read(path)?;
-        assert_eq!(&b[..8], MAGIC, "bad checkpoint");
-        let nl = u64::from_le_bytes(b[8..16].try_into().unwrap()) as usize;
-        let name = std::str::from_utf8(&b[16..16 + nl]).unwrap().to_string();
+        use std::io::Read;
+        let mut r = std::io::BufReader::with_capacity(1 << 22, std::fs::File::open(path)?);
+        let mut rd = |n: usize| -> Vec<u8> {
+            let mut b = vec![0u8; n];
+            r.read_exact(&mut b).expect("truncated checkpoint");
+            b
+        };
+        assert_eq!(&rd(8)[..], MAGIC, "bad checkpoint");
+        let nl = u64::from_le_bytes(rd(8).try_into().unwrap()) as usize;
+        let name = String::from_utf8(rd(nl)).unwrap();
         // Source precision: "MpF<Ls> ..." -> Ls limbs; otherwise must match T.
         let src_limbs: Option<usize> = if name == T::name() {
             None
@@ -268,40 +419,33 @@ impl<T: Float> State<T> {
             eprintln!("# converting checkpoint from {name} to {}", T::name());
             Some(ls)
         };
-        let mut p = 16 + nl;
-        let rd = |p: &mut usize| {
-            let v = u64::from_le_bytes(b[*p..*p + 8].try_into().unwrap()) as usize;
-            *p += 8;
-            v
-        };
-        let n0 = rd(&mut p);
-        let n1 = rd(&mut p);
-        let mut next = |p: &mut usize| match src_limbs {
-            None => {
-                let (x, k) = T::read_raw(&b[*p..]);
-                *p += k;
-                x
-            }
+        let n0 = u64::from_le_bytes(rd(8).try_into().unwrap()) as usize;
+        let n1 = u64::from_le_bytes(rd(8).try_into().unwrap()) as usize;
+        let own = T::zero();
+        let mut tb = Vec::new();
+        own.write_raw(&mut tb);
+        let own_len = tb.len();
+        let mut next = || match src_limbs {
+            None => T::read_raw(&rd(own_len)).0,
             Some(ls) => {
-                let neg = b[*p] != 0;
-                let exp = i64::from_le_bytes(b[*p + 1..*p + 9].try_into().unwrap());
-                let limbs: Vec<u64> = (0..ls)
-                    .map(|i| u64::from_le_bytes(b[*p + 9 + 8 * i..*p + 17 + 8 * i].try_into().unwrap()))
-                    .collect();
-                *p += 9 + 8 * ls;
+                let b = rd(9 + 8 * ls);
+                let neg = b[0] != 0;
+                let exp = i64::from_le_bytes(b[1..9].try_into().unwrap());
+                let limbs: Vec<u64> =
+                    (0..ls).map(|i| u64::from_le_bytes(b[9 + 8 * i..17 + 8 * i].try_into().unwrap())).collect();
                 T::from_mp_parts(neg, exp, &limbs)
             }
         };
-        let z4 = next(&mut p);
-        let a0: Vec<T> = (0..n0).map(|_| next(&mut p)).collect();
-        let a1: Vec<T> = (0..n1).map(|_| next(&mut p)).collect();
+        let z4 = next();
+        let a0: Vec<T> = (0..n0).map(|_| next()).collect();
+        let a1: Vec<T> = (0..n1).map(|_| next()).collect();
         let mut f00 = Mat::zeros(n0, n0);
         for x in f00.d.iter_mut() {
-            *x = next(&mut p);
+            *x = next();
         }
         let mut f01 = Mat::zeros(n0, n1);
         for x in f01.d.iter_mut() {
-            *x = next(&mut p);
+            *x = next();
         }
         Ok(State { a0, a1, f00, f01, z4 })
     }

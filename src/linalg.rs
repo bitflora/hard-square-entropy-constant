@@ -1,3 +1,4 @@
+#![allow(dead_code)]
 //! Dense matrices over a generic `Float`, parallel matmul, and a symmetric
 //! eigensolver (Householder tridiagonalisation + implicit QL, after EISPACK
 //! tred2/tql2 as in JAMA) with the O(n^3) parts parallelised with rayon.
@@ -19,6 +20,10 @@ impl<T: Float> Mat<T> {
     #[inline]
     pub fn at(&self, i: usize, j: usize) -> T {
         self.d[i * self.cols + j]
+    }
+    #[inline]
+    pub fn row(&self, i: usize) -> &[T] {
+        &self.d[i * self.cols..(i + 1) * self.cols]
     }
     #[inline]
     pub fn set(&mut self, i: usize, j: usize, v: T) {
@@ -70,19 +75,12 @@ impl<T: Float> Mat<T> {
         assert_eq!(self.cols, b.rows, "matmul shape mismatch");
         let (m, k, n) = (self.rows, self.cols, b.cols);
         let mut c = Mat::zeros(m, n);
-        if m == 0 || n == 0 {
+        if m == 0 || n == 0 || k == 0 {
             return c;
         }
-        if k == 0 {
-            return c;
-        }
-        let bt = b.transpose();
-        c.d.par_chunks_mut(n).enumerate().for_each(|(i, crow)| {
-            let arow = &self.d[i * k..(i + 1) * k];
-            for j in 0..n {
-                let brow = &bt.d[j * k..(j + 1) * k];
-                crow[j] = dot(arow, brow);
-            }
+        let out = SyncPtr(c.d.as_mut_ptr());
+        gemm_nn(m, n, k, |i| &self.d[i * k..(i + 1) * k], |t, j| b.d[t * n + j], false, |i, j, v| unsafe {
+            *out.get().add(i * n + j) = v;
         });
         c
     }
@@ -156,11 +154,11 @@ impl<T: Float> Mat<T> {
 
 #[inline]
 pub fn dot<T: Float>(a: &[T], b: &[T]) -> T {
-    let mut s = T::zero();
+    let mut s = T::acc_new();
     for (x, y) in a.iter().zip(b) {
-        s += *x * *y;
+        T::acc_prod(&mut s, x, y);
     }
-    s
+    T::acc_get(&s)
 }
 
 /// Symmetric eigendecomposition. Returns eigenvalues in DEcreasing order and the
@@ -564,6 +562,381 @@ fn inverse_iteration<T: Float>(diag: &[T], off: &[T], lam: T, norm: T) -> Vec<T>
     b
 }
 
+// ------------------------------------------------------------------ kernels
+
+/// Raw pointer that may be shared across rayon tasks writing disjoint elements.
+#[derive(Clone, Copy)]
+pub struct SyncPtr<T>(pub *mut T);
+unsafe impl<T> Sync for SyncPtr<T> {}
+unsafe impl<T> Send for SyncPtr<T> {}
+impl<T> SyncPtr<T> {
+    #[inline]
+    pub fn get(&self) -> *mut T {
+        self.0
+    }
+}
+
+const GM: usize = 16; // tile rows
+const GN: usize = 16; // tile cols
+const GK: usize = 128; // k panel
+
+/// C[i][j] = sum_t A_i[t] B_j[t] for i < m, j < n (only j <= i if `lower`),
+/// where `a(i)` and `b(j)` return row slices of length >= k. Each value is
+/// passed once to `out(i, j, v)` (from parallel tasks, disjoint (i, j)).
+/// Tiled GM x GN with k panels of GK so tiles stream through L2; dot products
+/// use the fused accumulator.
+pub fn gemm_nt<'a, 'b, T, FA, FB, FO>(m: usize, n: usize, k: usize, a: FA, b: FB, lower: bool, out: FO)
+where
+    T: Float + 'a + 'b,
+    FA: Fn(usize) -> &'a [T] + Sync,
+    FB: Fn(usize) -> &'b [T] + Sync,
+    FO: Fn(usize, usize, T) + Sync,
+{
+    let nblk = m.div_ceil(GM);
+    (0..nblk).into_par_iter().for_each(|ib| {
+        let i0 = ib * GM;
+        let i1 = (i0 + GM).min(m);
+        let arows: Vec<&[T]> = (i0..i1).map(|i| &a(i)[..k]).collect();
+        let jmax = if lower { i1.min(n) } else { n };
+        let mut j0 = 0;
+        while j0 < jmax {
+            let j1 = (j0 + GN).min(jmax);
+            let brows: Vec<&[T]> = (j0..j1).map(|j| &b(j)[..k]).collect();
+            let mut acc = [[T::acc_new(); GN]; GM];
+            let mut k0 = 0;
+            while k0 < k {
+                let k1 = (k0 + GK).min(k);
+                for (ii, ar) in arows.iter().enumerate() {
+                    let ar = &ar[k0..k1];
+                    let jlim = if lower { (i0 + ii + 1).min(j1) } else { j1 };
+                    for jj in 0..jlim.saturating_sub(j0) {
+                        let br = &brows[jj][k0..k1];
+                        let c = &mut acc[ii][jj];
+                        for (x, y) in ar.iter().zip(br) {
+                            T::acc_prod(c, x, y);
+                        }
+                    }
+                }
+                k0 = k1;
+            }
+            for ii in 0..(i1 - i0) {
+                let jlim = if lower { (i0 + ii + 1).min(j1) } else { j1 };
+                for jj in 0..jlim.saturating_sub(j0) {
+                    out(i0 + ii, j0 + jj, T::acc_get(&acc[ii][jj]));
+                }
+            }
+            j0 = j1;
+        }
+    });
+}
+
+/// C[i][j] = sum_t A_i[t] B[t][j], with B given elementwise by `b(t, j)`
+/// (t < k, j < n). B is transposed in panels of `GP` columns, so no full copy.
+pub fn gemm_nn<'a, T, FA, FB, FO>(m: usize, n: usize, k: usize, a: FA, b: FB, lower: bool, out: FO)
+where
+    T: Float + 'a,
+    FA: Fn(usize) -> &'a [T] + Sync,
+    FB: Fn(usize, usize) -> T + Sync,
+    FO: Fn(usize, usize, T) + Sync,
+{
+    const GP: usize = 64;
+    let mut bt: Vec<T> = vec![T::zero(); GP * k];
+    let mut j0 = 0;
+    while j0 < n && !(lower && j0 >= m) {
+        let j1 = (j0 + GP).min(n);
+        let w = j1 - j0;
+        {
+            let p = SyncPtr(bt.as_mut_ptr());
+            (0..k).into_par_iter().with_min_len(64).for_each(|t| {
+                for jj in 0..w {
+                    unsafe { *p.get().add(jj * k + t) = b(t, j0 + jj) };
+                }
+            });
+        }
+        let btr = &bt;
+        // rows i < j0 have no lower-triangle entries in this panel
+        let ilo = if lower { j0 } else { 0 };
+        gemm_nt(
+            m - ilo,
+            w,
+            k,
+            |i| a(i + ilo),
+            |jj| &btr[jj * k..(jj + 1) * k],
+            false,
+            |i, jj, v| {
+                if !lower || jj + j0 <= i + ilo {
+                    out(i + ilo, jj + j0, v)
+                }
+            },
+        );
+        j0 = j1;
+    }
+}
+
+/// Symmetric matrix, lower triangle packed by rows: row k (entries 0..=k) at k(k+1)/2.
+pub struct Packed<T> {
+    pub n: usize,
+    pub d: Vec<T>,
+}
+
+#[inline]
+pub fn poff(k: usize) -> usize {
+    k * (k + 1) / 2
+}
+
+impl<T: Float> Packed<T> {
+    pub fn zeros(n: usize) -> Self {
+        Packed { n, d: vec![T::zero(); poff(n)] }
+    }
+    #[inline]
+    pub fn row(&self, k: usize) -> &[T] {
+        &self.d[poff(k)..poff(k + 1)]
+    }
+    /// Disjoint mutable row slices for rows 0..rows.
+    fn rows_mut(&mut self, rows: usize) -> Vec<&mut [T]> {
+        let mut v = Vec::with_capacity(rows);
+        let mut rest: &mut [T] = &mut self.d[..poff(rows)];
+        for k in 0..rows {
+            let (r, tail) = rest.split_at_mut(k + 1);
+            v.push(r);
+            rest = tail;
+        }
+        v
+    }
+}
+
+/// Row-chunk boundaries for rows 0..rows with roughly equal triangle work.
+fn tri_chunks(rows: usize, parts: usize) -> Vec<usize> {
+    let mut b = vec![0usize];
+    let total = poff(rows) as f64;
+    for p in 1..parts {
+        let target = total * p as f64 / parts as f64;
+        let k = ((2.0 * target).sqrt()) as usize;
+        if k > *b.last().unwrap() && k < rows {
+            b.push(k);
+        }
+    }
+    b.push(rows);
+    b
+}
+
+/// Householder tridiagonalisation in place on packed storage, without
+/// accumulating Q. On return row i holds the Householder vector u_i in
+/// entries 0..i (reflector P_i = I - u_i u_i^T / h_i on components 0..i-1,
+/// h_i = 0 meaning identity), and A = Q T Q^T with Q = P_{n-1} ... P_1.
+/// Returns (diag of T, off-diagonal T[i][i-1] at index i-1, h).
+pub fn tridiagonalize<T: Float>(a: &mut Packed<T>) -> (Vec<T>, Vec<T>, Vec<T>) {
+    let n = a.n;
+    let zero = T::zero();
+    let mut diag = vec![zero; n];
+    let mut off = vec![zero; n.saturating_sub(1)];
+    let mut hs = vec![zero; n];
+    let threads = rayon::current_num_threads().max(1);
+    for i in (1..n).rev() {
+        let ri = poff(i);
+        diag[i] = a.d[ri + i];
+        if i == 1 {
+            off[0] = a.d[ri];
+            continue;
+        }
+        let mut sc = T::acc_new();
+        for x in &a.d[ri..ri + i] {
+            T::acc_add(&mut sc, &x.abs());
+        }
+        let scale = T::acc_get(&sc);
+        if scale == zero {
+            continue; // off[i-1] = 0, h = 0
+        }
+        let inv = T::one() / scale;
+        let mut hacc = T::acc_new();
+        for x in a.d[ri..ri + i].iter_mut() {
+            *x *= inv;
+            T::acc_prod(&mut hacc, x, x);
+        }
+        let mut h = T::acc_get(&hacc);
+        let f = a.d[ri + i - 1];
+        let mut g = h.sqrt();
+        if f > zero {
+            g = -g;
+        }
+        off[i - 1] = scale * g;
+        h = h - f * g;
+        a.d[ri + i - 1] = f - g;
+        hs[i] = h;
+        let (sm, urow) = a.d.split_at_mut(ri);
+        let u: &[T] = &urow[..i];
+        let sm: &[T] = sm; // rows 0..i
+        // p = S u, S symmetric (rows 0..i, lower packed): row part + scatter
+        let bounds = tri_chunks(i, 2 * threads);
+        let parts: Vec<Vec<T>> = bounds
+            .par_windows(2)
+            .map(|w| {
+                let (k0, k1) = (w[0], w[1]);
+                let mut loc: Vec<T::Acc> = vec![T::acc_new(); k1];
+                for k in k0..k1 {
+                    let row = &sm[poff(k)..poff(k + 1)];
+                    let uk = u[k];
+                    let (lo, hi) = loc.split_at_mut(k);
+                    let lk = &mut hi[0];
+                    for j in 0..k {
+                        T::acc_prod(lk, &row[j], &u[j]);
+                        T::acc_prod(&mut lo[j], &row[j], &uk);
+                    }
+                    T::acc_prod(lk, &row[k], &uk);
+                }
+                loc.iter().map(|c| T::acc_get(c)).collect()
+            })
+            .collect();
+        let invh = T::one() / h;
+        let p: Vec<T> = (0..i)
+            .into_par_iter()
+            .map(|j| {
+                let mut c = T::acc_new();
+                for pt in &parts {
+                    if j < pt.len() {
+                        T::acc_add(&mut c, &pt[j]);
+                    }
+                }
+                T::acc_get(&c) * invh
+            })
+            .collect();
+        let kk = dot(u, &p) / (h + h);
+        let q: Vec<T> = p.iter().zip(u).map(|(pj, uj)| *pj - kk * *uj).collect();
+        let nq: Vec<T> = q.iter().map(|x| -*x).collect();
+        let nu: Vec<T> = u.iter().map(|x| -*x).collect();
+        let u: Vec<T> = u.to_vec();
+        // S -= u q^T + q u^T on rows 0..i
+        let mut rows = a.rows_mut(i);
+        rows.par_iter_mut().with_min_len(8).enumerate().for_each(|(k, row)| {
+            let (nqk, nuk) = (nq[k], nu[k]);
+            for j in 0..=k {
+                let mut c = T::acc_new();
+                T::acc_add(&mut c, &row[j]);
+                T::acc_prod(&mut c, &u[j], &nqk);
+                T::acc_prod(&mut c, &q[j], &nuk);
+                row[j] = T::acc_get(&c);
+            }
+        });
+    }
+    if n > 0 {
+        diag[0] = a.d[0];
+    }
+    (diag, off, hs)
+}
+
+/// Eigensolver on packed storage: tridiagonalise in place, QL eigenvalues,
+/// and eigenvectors on demand (inverse iteration + reflectors applied to the
+/// requested vectors only). Memory: the packed matrix plus the output.
+pub struct PackedEig<T> {
+    /// eigenvalues, decreasing
+    pub vals: Vec<T>,
+    a: Packed<T>,
+    diag: Vec<T>,
+    off: Vec<T>,
+    hs: Vec<T>,
+}
+
+pub fn packed_eigen<T: Float>(mut a: Packed<T>) -> PackedEig<T> {
+    let n = a.n;
+    let t = std::time::Instant::now();
+    let (diag, off, hs) = tridiagonalize(&mut a);
+    let t1 = t.elapsed().as_secs_f64();
+    let mut d = diag.clone();
+    let mut e = vec![T::zero(); n];
+    for i in 1..n {
+        e[i] = off[i - 1];
+    }
+    if n > 0 {
+        tql2_impl::<T>(n, None, &mut d, &mut e);
+    }
+    d.sort_by(|x, y| y.partial_cmp(x).unwrap());
+    if std::env::var_os("HSQ_PROF").is_some() {
+        eprintln!("#   eig n={n}: tridiag {t1:.2}s ql {:.2}s", t.elapsed().as_secs_f64() - t1);
+    }
+    PackedEig { vals: d, a, diag, off, hs }
+}
+
+impl<T: Float> PackedEig<T> {
+    /// Eigenvectors for `vals[sel[c]]`, returned as ROWS of a (sel.len() x n) matrix.
+    pub fn vectors_t(self, sel: &[usize]) -> Mat<T> {
+        let t = std::time::Instant::now();
+        let r = self.vectors_t_inner(sel);
+        if std::env::var_os("HSQ_PROF").is_some() {
+            eprintln!("#   vectors n={} k={}: {:.2}s", r.cols, r.rows, t.elapsed().as_secs_f64());
+        }
+        r
+    }
+    fn vectors_t_inner(self, sel: &[usize]) -> Mat<T> {
+        let n = self.diag.len();
+        let k = sel.len();
+        let mut z = Mat::zeros(k, n);
+        if n == 0 || k == 0 {
+            return z;
+        }
+        let mut norm = T::zero();
+        for i in 0..n {
+            let mut r = self.diag[i].abs();
+            if i > 0 {
+                r += self.off[i - 1].abs();
+            }
+            if i + 1 < n {
+                r += self.off[i].abs();
+            }
+            if r > norm {
+                norm = r;
+            }
+        }
+        z.d.par_chunks_mut(n).zip(sel.par_iter()).for_each(|(row, &j)| {
+            let v = inverse_iteration(&self.diag, &self.off, self.vals[j], norm);
+            row.copy_from_slice(&v);
+        });
+        // re-orthogonalise within clusters of close eigenvalues
+        let cluster_tol = norm * T::eps().sqrt();
+        for a in 0..k {
+            for b in 0..a {
+                if (self.vals[sel[a]] - self.vals[sel[b]]).abs() < cluster_tol {
+                    let zb = z.d[b * n..(b + 1) * n].to_vec();
+                    let za = &mut z.d[a * n..(a + 1) * n];
+                    let p = dot(za, &zb);
+                    for (x, y) in za.iter_mut().zip(&zb) {
+                        *x -= p * *y;
+                    }
+                    let nn = dot(za, za).sqrt();
+                    let inv = T::one() / nn;
+                    for x in za.iter_mut() {
+                        *x *= inv;
+                    }
+                }
+            }
+        }
+        // v = P_{n-1} ... P_1 z : apply P_1 first, in panels of reflectors
+        const RP: usize = 16;
+        let invh: Vec<T> = self.hs.iter().map(|h| if *h == T::zero() { T::zero() } else { T::one() / *h }).collect();
+        let a = &self.a;
+        let mut i0 = 1;
+        while i0 < n {
+            let i1 = (i0 + RP).min(n);
+            z.d.par_chunks_mut(n).for_each(|zr| {
+                for i in i0..i1 {
+                    if invh[i] == T::zero() {
+                        continue;
+                    }
+                    let u = &a.row(i)[..i];
+                    let s = -(dot(u, &zr[..i]) * invh[i]);
+                    for (x, uj) in zr[..i].iter_mut().zip(u) {
+                        let mut c = T::acc_new();
+                        T::acc_add(&mut c, x);
+                        T::acc_prod(&mut c, &s, uj);
+                        *x = T::acc_get(&c);
+                    }
+                }
+            });
+            i0 = i1;
+        }
+        z
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -599,6 +972,116 @@ mod tests {
                 let t = vtv.at(i, j).to_f64() - if i == j { 1.0 } else { 0.0 };
                 assert!(t.abs() < tol * 10.0, "orthogonality {:e}", t);
             }
+        }
+    }
+
+    fn check_packed<T: Float>(n: usize, tol: f64) {
+        let mut a = Mat::<T>::zeros(n, n);
+        let mut seed = 4242u64;
+        for i in 0..n {
+            for j in 0..=i {
+                seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+                let x = ((seed >> 11) as f64 / (1u64 << 53) as f64 - 0.5) * 0.1f64.powi((i + j) as i32 / 2);
+                a.set(i, j, T::from_f64(x));
+                a.set(j, i, T::from_f64(x));
+            }
+        }
+        let (w, _) = sym_eigen(&a);
+        let mut p = Packed::<T>::zeros(n);
+        for i in 0..n {
+            for j in 0..=i {
+                p.d[poff(i) + j] = a.at(i, j);
+            }
+        }
+        let pe = packed_eigen(p);
+        for (x, y) in w.iter().zip(&pe.vals) {
+            assert!((*x - *y).abs().to_f64() < tol, "eigenvalue mismatch {:e}", (*x - *y).abs().to_f64());
+        }
+        let sel: Vec<usize> = (0..n).filter(|i| i % 3 != 1).collect();
+        let wsel: Vec<T> = sel.iter().map(|&i| pe.vals[i]).collect();
+        let vt = pe.vectors_t(&sel);
+        let v = vt.transpose();
+        let av = a.matmul(&v);
+        let vw = v.scale_cols(&wsel);
+        for (x, y) in av.d.iter().zip(&vw.d) {
+            assert!((*x - *y).abs().to_f64() < tol, "residual {:e}", (*x - *y).abs().to_f64());
+        }
+        let vtv = vt.matmul(&v);
+        for i in 0..sel.len() {
+            for j in 0..sel.len() {
+                let t = vtv.at(i, j).to_f64() - if i == j { 1.0 } else { 0.0 };
+                assert!(t.abs() < tol * 10.0, "orthogonality {:e}", t);
+            }
+        }
+    }
+
+    #[test]
+    fn packed_f64() {
+        check_packed::<f64>(45, 1e-12);
+    }
+    #[test]
+    fn packed_mp() {
+        check_packed::<MpF<6>>(70, 1e-100);
+        check_packed::<MpF<4>>(3, 1e-70);
+        check_packed::<MpF<4>>(1, 1e-70);
+    }
+
+    #[test]
+    fn gemm_shapes() {
+        type M = MpF<4>;
+        let (m, n, k) = (37, 53, 300);
+        let mut seed = 1u64;
+        let mut r = || {
+            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            M::from_f64((seed >> 11) as f64 / (1u64 << 53) as f64 - 0.5)
+        };
+        let a: Vec<M> = (0..m * k).map(|_| r()).collect();
+        let b: Vec<M> = (0..k * n).map(|_| r()).collect();
+        let mut c1 = vec![M::zero(); m * n];
+        let p = SyncPtr(c1.as_mut_ptr());
+        gemm_nn(m, n, k, |i| &a[i * k..(i + 1) * k], |t, j| b[t * n + j], false, |i, j, v| unsafe {
+            *p.get().add(i * n + j) = v
+        });
+        let mut c2 = vec![M::zero(); m * n];
+        let p2 = SyncPtr(c2.as_mut_ptr());
+        gemm_nn(m, n, k, |i| &a[i * k..(i + 1) * k], |t, j| b[t * n + j], true, |i, j, v| unsafe {
+            *p2.get().add(i * n + j) = v
+        });
+        for i in 0..m {
+            for j in 0..n {
+                let mut s = M::zero();
+                for t in 0..k {
+                    s += a[i * k + t] * b[t * n + j];
+                }
+                assert!((s - c1[i * n + j]).abs().to_f64() < 1e-70);
+                if j <= i {
+                    assert!((s - c2[i * n + j]).abs().to_f64() < 1e-70);
+                } else {
+                    assert!(c2[i * n + j].to_f64() == 0.0);
+                }
+            }
+        }
+    }
+
+    #[test]
+    #[ignore]
+    fn bench_gemm() {
+        type M = MpF<8>;
+        let (m, n, k) = (256, 256, 1000);
+        let a: Vec<M> = (0..m * k).map(|i| M::from_f64(((i * 7919) % 1000) as f64 / 999.0 - 0.5)).collect();
+        let b: Vec<M> = (0..n * k).map(|i| M::from_f64(((i * 104729) % 1000) as f64 / 999.0 - 0.5)).collect();
+        let mut c = vec![M::zero(); m * n];
+        let p = SyncPtr(c.as_mut_ptr());
+        for th in [1usize, 12, 24] {
+            let pool = rayon::ThreadPoolBuilder::new().num_threads(th).build().unwrap();
+            let t = std::time::Instant::now();
+            pool.install(|| {
+                gemm_nt(m, n, k, |i| &a[i * k..(i + 1) * k], |j| &b[j * k..(j + 1) * k], false, |i, j, v| unsafe {
+                    *p.get().add(i * n + j) = v
+                })
+            });
+            let dt = t.elapsed().as_secs_f64();
+            println!("gemm_nt threads {th:2}: {:.1} ns/term/thread-equiv, {:.2e} terms/s", dt * 1e9 / (m * n * k) as f64 * th as f64, (m * n * k) as f64 / dt);
         }
     }
 

@@ -19,6 +19,13 @@ pub trait Float:
     + SubAssign
     + MulAssign
 {
+    /// Fused multiply-accumulate state (see mpf::MpAcc).
+    type Acc: Copy + Send + Sync;
+    fn acc_new() -> Self::Acc;
+    fn acc_prod(acc: &mut Self::Acc, a: &Self, b: &Self);
+    fn acc_add(acc: &mut Self::Acc, a: &Self);
+    fn acc_get(acc: &Self::Acc) -> Self;
+
     fn zero() -> Self;
     fn one() -> Self;
     fn from_f64(x: f64) -> Self;
@@ -51,6 +58,19 @@ pub trait Float:
 }
 
 impl Float for f64 {
+    type Acc = f64;
+    fn acc_new() -> f64 {
+        0.0
+    }
+    fn acc_prod(acc: &mut f64, a: &f64, b: &f64) {
+        *acc += a * b
+    }
+    fn acc_add(acc: &mut f64, a: &f64) {
+        *acc += a
+    }
+    fn acc_get(acc: &f64) -> f64 {
+        *acc
+    }
     fn zero() -> Self {
         0.0
     }

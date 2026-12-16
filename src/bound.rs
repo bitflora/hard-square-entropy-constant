@@ -1,3 +1,4 @@
+#![allow(dead_code)]
 //! Chan & Rechnitzer variational lower bound (arXiv:1210.5189, sec. III-A):
 //! for ANY set of matrices F(a,b) = F(b,a)^T,
 //!     kappa >= eta / xi,
