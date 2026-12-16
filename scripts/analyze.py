@@ -25,7 +25,14 @@ def load(p):
 
 
 def main(paths):
-    rows = load(paths[0])
+    # merge runs (later files override earlier ones at equal n); timings are
+    # fitted from the LAST file only (the current code)
+    byn = {}
+    for p in paths:
+        for r in load(p):
+            byn[int(r["n"])] = r
+    rows = [byn[k] for k in sorted(byn)]
+    tlast = {int(r["n"]) for r in load(paths[-1])}
     ref = Decimal(rows[-1]["kappa"])
     nref = int(rows[-1]["n"])
     print(f"reference: n={nref} kappa={rows[-1]['kappa']}")
@@ -57,7 +64,7 @@ def main(paths):
     off = np.median(err[ok] - 4 * lk[ok])
     print(f"error law: log10|kappa(n)-kappa| ~= 4 log10 a_n {off:+.2f}  (median over n<0.8 n_ref)")
 
-    big = ns >= max(200, ns.max() * 0.5)
+    big = np.array([n in tlast for n in ns]) & (ns >= 200)
     p = np.polyfit(np.log(ns[big]), np.log(spi[big]), 1)
     nmax = ns.max()
     t_nmax = float(np.exp(np.polyval(p, math.log(nmax))))
@@ -77,7 +84,7 @@ def main(paths):
         n1, n2 = n_for(D), n_for(D, False)
         n = max(n1, n2)
         limbs = math.ceil((D + 25) / 19.27)
-        lscale = (limbs / 7) ** 2  # mul cost ~ L^2
+        lscale = (limbs / 8) ** 1.6  # measured MpF mul cost ~ L^1.6 in this range
         # cubic extrapolation from largest measured point, and grow 1.2 schedule
         t_iter = t_nmax * (n / nmax) ** 3 * lscale
         total = t_iter * 6 / (1 - 1.2 ** -3)

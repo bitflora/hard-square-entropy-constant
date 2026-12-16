@@ -58,6 +58,6 @@ and citations of Chan–Rechnitzer.
 
 * Baxter's last digits are fine. Chan–Rechnitzer's independent CTMRG/MPFR code
   confirms all 43, and so does ours (see RESULTS.md).
-* A new record needs **≥ 90 correct decimals**. PSLQ for "simple closed forms"
+* A new record needs **≥ 90 correct decimals**. This repo reaches 120 (docs/RESULTS.md). PSLQ for "simple closed forms"
   needs many more than that to be meaningful. ISC found nothing at about 88
   digits.
