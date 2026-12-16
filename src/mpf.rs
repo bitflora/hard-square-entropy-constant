@@ -167,11 +167,15 @@ impl<const L: usize> MpF<L> {
         }
         // We only need the top L+1 limbs of the 2L-limb product; compute the full
         // product for simplicity (L is small).
+        // Short product: skip partial products landing below limb L-2. The
+        // neglected carries change the result by at most ~L units in the last
+        // limb (a few ulp), well inside our guard precision.
         let mut prod = vec_zero_2l::<L>();
         for i in 0..L {
             let ai = a.m[i] as u128;
             let mut carry: u128 = 0;
-            for j in 0..L {
+            let j0 = (L - 2).saturating_sub(i);
+            for j in j0..L {
                 let t = ai * b.m[j] as u128 + prod[i + j] as u128 + carry;
                 prod[i + j] = t as u64;
                 carry = t >> 64;
@@ -541,6 +545,17 @@ impl<const L: usize> Float for MpF<L> {
         }
         (MpF { neg, exp, m }, 9 + 8 * L)
     }
+    fn from_mp_parts(neg: bool, exp: i64, limbs: &[u64]) -> Self {
+        let ls = limbs.len();
+        if limbs[ls - 1] == 0 {
+            return Self::zero();
+        }
+        let mut m = [0u64; L];
+        for k in 0..L.min(ls) {
+            m[L - 1 - k] = limbs[ls - 1 - k];
+        }
+        MpF { neg, exp, m }
+    }
     fn name() -> String {
         format!("MpF<{}> ({} bits, ~{} digits)", L, 64 * L, (64.0 * L as f64 * 0.30103) as u32)
     }
@@ -576,5 +591,39 @@ mod tests {
         let p = M::parse("1.4142135623730950488016887242096980785696718753769480731766797379907");
         // literal has 67 decimals
         assert!((p - s).abs().log10_abs() < -66.0);
+    }
+}
+
+#[cfg(test)]
+mod bench {
+    use super::*;
+    use std::time::Instant;
+    fn run<const L: usize>() {
+        let n = 2_000_000;
+        let mut x = MpF::<L>::from_f64(1.000001);
+        let y = MpF::<L>::from_f64(0.999999);
+        let t = Instant::now();
+        for _ in 0..n {
+            x = x * y;
+        }
+        let tm = t.elapsed().as_secs_f64() / n as f64;
+        let mut s = MpF::<L>::from_f64(0.1);
+        let t = Instant::now();
+        for _ in 0..n {
+            s = s + x * y;
+        }
+        let tfma = t.elapsed().as_secs_f64() / n as f64;
+        println!("L={L:2} ({:3} bits): mul {:5.1} ns  mul+add {:5.1} ns  [{:?}]", 64 * L, tm * 1e9, tfma * 1e9, (x.to_f64(), s.to_f64()));
+    }
+    #[test]
+    #[ignore]
+    fn bench_ops() {
+        run::<4>();
+        run::<6>();
+        run::<7>();
+        run::<8>();
+        run::<10>();
+        run::<12>();
+        run::<16>();
     }
 }

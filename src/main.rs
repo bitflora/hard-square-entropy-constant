@@ -109,7 +109,7 @@ fn run<T: Float>(args: &Args) {
         args.margin
     );
     let mut out: Option<std::fs::File> = args.out.as_ref().map(|p| std::fs::File::create(p).unwrap());
-    let header = "n,n0,n1,iters,secs,log10_dk,log10_last_kept,log10_first_dropped,agree_baxter,agree_chan,kappa,lb_iters,log10_kappa_minus_lb,lb";
+    let header = "n,n0,n1,iters,secs,log10_dk,log10_last_kept,log10_first_dropped,agree_baxter,agree_chan,kappa,lb_iters,log10_kappa_minus_lb,lb,rho";
     println!("{header}");
     if let Some(f) = out.as_mut() {
         writeln!(f, "{header}").unwrap();
@@ -140,6 +140,11 @@ fn run<T: Float>(args: &Args) {
         let (s2, k, it, info, dk) = converge(st, n, log10_tol, args.margin, args.max_iter);
         st = s2;
         let secs = t0.elapsed().as_secs_f64();
+        let pr = ctmrg::prof_report();
+        eprintln!(
+            "# n={n} it={it} time split: expand {:.2}s eigen {:.2}s project {:.2}s kappa {:.2}s",
+            pr[0], pr[1], pr[2], pr[3]
+        );
         let ks = k.to_dec(digits);
         let last_kept = info.spectrum.get(n - 1).map(|x| x.0.log10_abs()).unwrap_or(f64::NAN);
         let first_drop = info.spectrum.get(n).map(|x| x.0.log10_abs()).unwrap_or(f64::NAN);
@@ -163,12 +168,13 @@ fn run<T: Float>(args: &Args) {
                 "{},{},{:.2},{}",
                 line,
                 b.iters,
-                (k - b.bound).log10_abs(),
+                if k > b.bound { (k - b.bound).log10_abs() } else { -(b.bound - k).log10_abs() },
                 b.bound.to_dec(digits)
             )
         } else {
             format!("{line},,,")
         };
+        let line = format!("{},{}", line, st.density().to_dec(digits));
         println!("{line}");
         if let Some(f) = out.as_mut() {
             writeln!(f, "{line}").unwrap();

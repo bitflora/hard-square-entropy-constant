@@ -12,6 +12,21 @@
 
 use crate::float::Float;
 use crate::linalg::{sym_eigen, Mat};
+use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
+use std::time::Instant;
+
+/// Accumulated wall time (ns) in: [expand matmuls, eigensolver, projection matmuls, kappa].
+pub static PROF: [AtomicU64; 4] = [AtomicU64::new(0), AtomicU64::new(0), AtomicU64::new(0), AtomicU64::new(0)];
+fn prof(i: usize, t: Instant) {
+    PROF[i].fetch_add(t.elapsed().as_nanos() as u64, Relaxed);
+}
+pub fn prof_report() -> [f64; 4] {
+    let mut r = [0.0; 4];
+    for i in 0..4 {
+        r[i] = PROF[i].swap(0, Relaxed) as f64 * 1e-9;
+    }
+    r
+}
 
 #[derive(Clone)]
 pub struct State<T> {
@@ -54,6 +69,7 @@ impl<T: Float> State<T> {
         let z4 = self.z4;
         let z2 = z4 * z4;
         let (n0, n1) = (self.n0(), self.n1());
+        let t0 = Instant::now();
         let f10 = self.f01.transpose();
         let fa0 = self.f00.scale_cols(&self.a0); // F00 A0
         let f01a1 = self.f01.scale_cols(&self.a1); // F01 A1
@@ -64,9 +80,13 @@ impl<T: Float> State<T> {
         let r = f10.scale_cols(&self.a0).matmul(&self.f01).scale(z2); // block (1,1)
         let al0 = Mat::block2(&p, &q, &q.transpose(), &r);
         let al1 = p.scale(z4);
+        prof(0, t0);
 
+        let t0 = Instant::now();
         let (w0, v0) = sym_eigen(&al0);
         let (w1, v1) = sym_eigen(&al1);
+        prof(1, t0);
+        let t0 = Instant::now();
 
         // merge spectra and select the nkeep largest
         let mut all: Vec<(T, u8, usize)> = Vec::with_capacity(w0.len() + w1.len());
@@ -116,12 +136,19 @@ impl<T: Float> State<T> {
         f00n = f00n.scale(inv);
         f01n = f01n.scale(inv);
         let _ = (n0, n1);
+        prof(2, t0);
         (State { a0: a0n, a1: a1n, f00: f00n, f01: f01n, z4 }, StepInfo { spectrum })
     }
 
     /// Baxter / Chan-Rechnitzer estimate (eq. 24 of arXiv:1210.5189):
     /// kappa = [sum_a Tr A(a)^4] [sum w Tr(AF AF AF AF)] / [sum Tr A^2 F A^2 F]^2.
     pub fn kappa(&self) -> T {
+        let t0 = Instant::now();
+        let r = self.kappa_inner();
+        prof(3, t0);
+        r
+    }
+    fn kappa_inner(&self) -> T {
         let z4 = self.z4;
         let z2 = z4 * z4;
         let sa0: Vec<T> = self.a0.iter().map(|x| x.sqrt()).collect();
@@ -213,8 +240,19 @@ impl<T: Float> State<T> {
         let b = std::fs::read(path)?;
         assert_eq!(&b[..8], MAGIC, "bad checkpoint");
         let nl = u64::from_le_bytes(b[8..16].try_into().unwrap()) as usize;
-        let name = std::str::from_utf8(&b[16..16 + nl]).unwrap();
-        assert_eq!(name, T::name(), "checkpoint arithmetic type mismatch");
+        let name = std::str::from_utf8(&b[16..16 + nl]).unwrap().to_string();
+        // Source precision: "MpF<Ls> ..." -> Ls limbs; otherwise must match T.
+        let src_limbs: Option<usize> = if name == T::name() {
+            None
+        } else {
+            let ls = name
+                .strip_prefix("MpF<")
+                .and_then(|r| r.split('>').next())
+                .and_then(|x| x.parse().ok())
+                .expect("checkpoint arithmetic type mismatch");
+            eprintln!("# converting checkpoint from {name} to {}", T::name());
+            Some(ls)
+        };
         let mut p = 16 + nl;
         let rd = |p: &mut usize| {
             let v = u64::from_le_bytes(b[*p..*p + 8].try_into().unwrap()) as usize;
@@ -223,10 +261,21 @@ impl<T: Float> State<T> {
         };
         let n0 = rd(&mut p);
         let n1 = rd(&mut p);
-        let mut next = |p: &mut usize| {
-            let (x, k) = T::read_raw(&b[*p..]);
-            *p += k;
-            x
+        let mut next = |p: &mut usize| match src_limbs {
+            None => {
+                let (x, k) = T::read_raw(&b[*p..]);
+                *p += k;
+                x
+            }
+            Some(ls) => {
+                let neg = b[*p] != 0;
+                let exp = i64::from_le_bytes(b[*p + 1..*p + 9].try_into().unwrap());
+                let limbs: Vec<u64> = (0..ls)
+                    .map(|i| u64::from_le_bytes(b[*p + 9 + 8 * i..*p + 17 + 8 * i].try_into().unwrap()))
+                    .collect();
+                *p += 9 + 8 * ls;
+                T::from_mp_parts(neg, exp, &limbs)
+            }
         };
         let z4 = next(&mut p);
         let a0: Vec<T> = (0..n0).map(|_| next(&mut p)).collect();
@@ -240,5 +289,21 @@ impl<T: Float> State<T> {
             *x = next(&mut p);
         }
         Ok(State { a0, a1, f00, f01, z4 })
+    }
+}
+
+impl<T: Float> State<T> {
+    /// Density rho = Tr M(1) / (Tr M(0) + Tr M(1)), M = A^4 (Baxter eq. 11).
+    pub fn density(&self) -> T {
+        let p4 = |v: &Vec<T>| {
+            let mut s = T::zero();
+            for x in v {
+                let x2 = *x * *x;
+                s += x2 * x2;
+            }
+            s
+        };
+        let (m0, m1) = (p4(&self.a0), p4(&self.a1));
+        m1 / (m0 + m1)
     }
 }

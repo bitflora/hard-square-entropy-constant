@@ -1,0 +1,63 @@
+# Prior art: the hard-square entropy constant κ
+
+Search done 2026-12-16 (web search, arXiv, OEIS). Papers were read from full text
+(PDF → text), not abstracts, unless marked otherwise.
+
+## Bottom line
+
+**The record is not Baxter's 43 decimals.** Chan & Rechnitzer (arXiv:1210.5189,
+IEEE Trans. Inf. Theory 60(7):3845–3858, 2014) published a CTMRG **lower bound
+with 89 decimals** and an estimate that differs from it only in the last two:
+
+```
+lower bound  1.503 048 082 475 332 264 322 066 329 475 553 689 385 781 038 610 305 062 028 101 735 933 850 396 923 440 380 463 299 47
+estimate     ...                                                                                                      ...299 65
+```
+
+(Table I, "Hard squares, matrix size 256". The same lower bound is repeated in
+Table 2 of their upper-bound paper, arXiv:1411.7442.) Their estimate agrees with
+all 43 of Baxter's decimals. **OEIS A085850 does not cite it.** The entry still
+shows 44 terms (last modified 2026-12-16) and links only Baxter, Finch,
+Kotesovec, Liang and MathWorld.
+
+"Matrix size 256" means each sector block. Their lower-bound formalism uses
+four n×n matrices F(a,b), so n0 = n1 = 256 and the total is 512. In our
+notation (total n = n0 + n1 with Baxter's optimal split, n0/n ≈ 0.59) this
+corresponds to n0 = 256 ⇒ n ≈ 430, which our convergence law puts at about
+88 digits. That is consistent.
+
+Rigorously known digits: 1.503048082475332264… (18 decimals). This comes from
+Chan–Rechnitzer's upper bound 1.503048082475332264519 (n = 30, cylinder
+circumference m = 50, about 300 CPU-days) combined with the lower bound. The
+lower bound is rigorous given exact arithmetic, since any F gives a bound.
+Upper bounds with this method cost exponential time in the number of digits.
+
+## Sources read
+
+| Source | What it gives for κ = κ(1) | Method / notes |
+|---|---|---|
+| Baxter, *Planar lattice gases with nearest-neighbour exclusion*, cond-mat/9811264, Ann. Comb. 3 (1999) 191 | 1.5030480824753322643220663294755536893857810 (43 dp) | CTM variational equations (8), (24)-style estimator. n = 48 (n0,n1 = 29,19) and later n = 60 at 55-digit precision. Error ≈ largest omitted element of M = A⁴, "somewhat over-confident". Table 1: n = 2: 1.502928407, n = 3: 1.5030479990, n = 5: 1.50304808247401. Table 3 lists the n = 48 CTM spectrum. Also gives density ρ = 0.22657081546271468894199226347129902640080 and correlations satisfying a star–square identity (25). |
+| Finch, *Several constants arising in statistical mechanics*, math/9810155 (v3 1999) | ξ = 1.50304808247533226… | Survey. "Essentially nothing is known about the arithmetic character of ξ." Hard hexagons: algebraic (degree-24 minimal polynomial). The critical activity z_c = 3.7962… has no known closed form. |
+| Chan, *Series expansions from the CTMRG method: the hard squares model*, arXiv:1107.1677 (J. Phys. A 2012) | none new. It cites Baxter for κ(1) | CTMRG on matrices of *series*, low-density κ(z) to 92 terms. Secs. 3–4 cover unequal sector sizes and block eigenvalues. No high-precision κ(1). |
+| Jensen, *Comment on …*, arXiv:1208.1060 | none | Analyses Chan's series: z_d = −0.119338886(5), θ = 5/6. |
+| Chan & Rechnitzer, *Accurate lower bounds on 2-D constraint capacities from CTMs*, arXiv:1210.5189 | **89-dp lower bound, estimate …29965** | CTMRG (Nishino–Okunishi) plus a Rayleigh-quotient lower bound κ ≥ η/ξ (eqs. 19–20). C++/Eigen/MPFR, "a few hours to a few days" on desktops. Eigenvalues λ_k ~ exp(−c (ln k)²), so N digits need n ~ exp(√N): sub-exponential. Inverse Symbolic Calculator found no closed form. |
+| Chan & Rechnitzer, *Upper bounds … via CTMs*, arXiv:1411.7442 (FPSAC 2015; LAA 555 (2018) 139) | upper bound 1.503 048 082 475 332 264 519 | Collatz–Wielandt and CTM. About 300 CPU-days on WestGrid. Exponential in digits. |
+| Friedland, Lundow & Markström (2010), via the above | 15 rigorous digits | Transfer-matrix eigenvalues Λ(28), Λo(36) by matrix compression (200 GB, 40 days). |
+| Calkin & Wilf, SIAM J. Discrete Math 11 (1998) | 1.503047782 ≤ κ ≤ 1.5035148 | Transfer matrices. |
+| Liang, arXiv:2507.04007 v2 (Aug 2025, no v3 seen) | 1.50304808247533226432206632947 < κ < …33030 (~27 dp) | Exact counts N(m,n) for m+n ≤ 78 (A089980 extended) by tensor contraction, then strip-ratio estimates. Its "more accurate than existing results" compares against bounds, not Baxter or Chan–Rechnitzer. The counts are a useful low-precision cross-check. |
+| Nyckees et al., arXiv:2205.02508 (2022) | none | CTMRG for the hard-square phase transition, not κ(1). |
+| arXiv:2501.00227 (2025) | none | Tensor-network CSP tutorial that uses hard squares as an example (lattices up to L ≈ 39). |
+| OEIS A085850 | 44 terms (Baxter) | Not updated with Chan–Rechnitzer. |
+
+No 2023–2026 paper was found that computes κ(1) beyond Chan–Rechnitzer.
+Searches covered "hard square entropy constant" with 2025/2026, exact digit
+strings, "hard squares growth rate", CTMRG/VUMPS/tensor-network high precision,
+and citations of Chan–Rechnitzer.
+
+## Implications for this project
+
+* Baxter's last digits are fine. Chan–Rechnitzer's independent CTMRG/MPFR code
+  confirms all 43, and so does ours (see RESULTS.md).
+* A new record needs **≥ 90 correct decimals**. PSLQ for "simple closed forms"
+  needs many more than that to be meaningful. ISC found nothing at about 88
+  digits.

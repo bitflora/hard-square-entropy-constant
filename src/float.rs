@@ -34,6 +34,10 @@ pub trait Float:
     /// Raw serialisation (fixed width per type).
     fn write_raw(&self, out: &mut Vec<u8>);
     fn read_raw(b: &[u8]) -> (Self, usize);
+    /// Build from a multiprecision value: (-1)^neg * M * 2^(exp - 64*len),
+    /// M = little-endian limbs (top bit of last limb set). Used to change
+    /// precision when resuming a checkpoint.
+    fn from_mp_parts(neg: bool, exp: i64, limbs: &[u64]) -> Self;
 
     fn hypot(a: Self, b: Self) -> Self {
         let (a, b) = (a.abs(), b.abs());
@@ -85,5 +89,13 @@ impl Float for f64 {
     }
     fn read_raw(b: &[u8]) -> (Self, usize) {
         (f64::from_le_bytes(b[..8].try_into().unwrap()), 8)
+    }
+    fn from_mp_parts(neg: bool, exp: i64, limbs: &[u64]) -> Self {
+        let top = *limbs.last().unwrap();
+        if top == 0 {
+            return 0.0;
+        }
+        let v = top as f64 * 2f64.powi(-64) * 2f64.powi(exp as i32);
+        if neg { -v } else { v }
     }
 }
