@@ -4,3 +4,7 @@ runs/*.ckpt
 runs/*.tmp
 runs/*.exe
 *.dll
+gpu/*.exp
+gpu/*.lib
+gpu/ptxas.log
+runs/*.stdout

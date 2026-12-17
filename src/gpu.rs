@@ -37,6 +37,7 @@ pub struct Gpu {
     pub tri_matvec: TriMatvecFn,
     pub tri_update: TriUpdateFn,
     pub tri_end: TriEndFn,
+    pub sync: unsafe extern "C" fn() -> i32,
     pub info: String,
 }
 unsafe impl Sync for Gpu {}
@@ -90,6 +91,7 @@ pub fn get() -> Option<&'static Gpu> {
                 tri_matvec: std::mem::transmute(sym(b"mpg_tri_matvec\0")),
                 tri_update: std::mem::transmute(sym(b"mpg_tri_update\0")),
                 tri_end: std::mem::transmute(sym(b"mpg_tri_end\0")),
+                sync: std::mem::transmute(sym(b"mpg_sync\0")),
                 info,
             })
         }

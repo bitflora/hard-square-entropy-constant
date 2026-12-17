@@ -957,9 +957,11 @@ fn tridiagonalize_gpu<T: Float>(g: &crate::gpu::Gpu, a: &mut Packed<T>) -> (Vec<
     let mut diag = vec![zero; n];
     let mut off = vec![zero; n.saturating_sub(1)];
     let mut hs = vec![zero; n];
-    const SPL: usize = 8;
+    let spl: usize = std::env::var("HSQ_SPL").ok().and_then(|v| v.parse().ok()).unwrap_or(8);
+    let prof = std::env::var_os("HSQ_PROF").is_some();
+    let mut tt = [0f64; 4]; // host prep, matvec (+copies), host combine, update kernel
     let rec = l + 4;
-    let mut recs: Vec<u64> = vec![0; n * SPL * rec];
+    let mut recs: Vec<u64> = vec![0; n * spl * rec];
     let mut row: Vec<T> = vec![zero; n];
     unsafe {
         assert_eq!((g.tri_begin)(l as i32, n as i64, a.d.as_ptr() as *const c_void), 0, "tri_begin");
@@ -998,12 +1000,15 @@ fn tridiagonalize_gpu<T: Float>(g: &crate::gpu::Gpu, a: &mut Packed<T>) -> (Vec<
         row[i - 1] = f - gg;
         hs[i] = h;
         let u = &row[..i];
+        let t0 = std::time::Instant::now();
         unsafe {
             assert_eq!(
-                (g.tri_matvec)(i as i64, u.as_ptr() as *const c_void, SPL as i32, recs.as_mut_ptr() as *mut c_void),
+                (g.tri_matvec)(i as i64, u.as_ptr() as *const c_void, spl as i32, recs.as_mut_ptr() as *mut c_void),
                 0
             );
         }
+        tt[1] += t0.elapsed().as_secs_f64();
+        let t0 = std::time::Instant::now();
         let invh = T::one() / h;
         let recr = &recs;
         let p: Vec<T> = (0..i)
@@ -1011,8 +1016,8 @@ fn tridiagonalize_gpu<T: Float>(g: &crate::gpu::Gpu, a: &mut Packed<T>) -> (Vec<
             .with_min_len(256)
             .map(|k| {
                 let mut c = T::acc_new();
-                for s in 0..SPL {
-                    let r = &recr[(k * SPL + s) * rec..(k * SPL + s + 1) * rec];
+                for s in 0..spl {
+                    let r = &recr[(k * spl + s) * rec..(k * spl + s + 1) * rec];
                     T::acc_add(&mut c, &T::acc_get(&T::acc_from_raw(r)));
                 }
                 T::acc_get(&c) * invh
@@ -1022,6 +1027,8 @@ fn tridiagonalize_gpu<T: Float>(g: &crate::gpu::Gpu, a: &mut Packed<T>) -> (Vec<
         let q: Vec<T> = p.iter().zip(u).map(|(pj, uj)| *pj - kk * *uj).collect();
         let nq: Vec<T> = q.iter().map(|x| -*x).collect();
         let nu: Vec<T> = u.iter().map(|x| -*x).collect();
+        tt[2] += t0.elapsed().as_secs_f64();
+        let t0 = std::time::Instant::now();
         unsafe {
             assert_eq!(
                 (g.tri_update)(
@@ -1032,10 +1039,17 @@ fn tridiagonalize_gpu<T: Float>(g: &crate::gpu::Gpu, a: &mut Packed<T>) -> (Vec<
                 ),
                 0
             );
+            if prof {
+                (g.sync)();
+            }
         }
+        tt[3] += t0.elapsed().as_secs_f64();
     }
     unsafe {
         assert_eq!((g.tri_end)(a.d.as_mut_ptr() as *mut c_void), 0, "tri_end");
+    }
+    if prof {
+        eprintln!("#     gpu tridiag n={n}: matvec {:.2}s combine {:.2}s update {:.2}s", tt[1], tt[2], tt[3]);
     }
     if n > 0 {
         diag[0] = a.d[0];
@@ -1528,7 +1542,9 @@ mod tests {
         crate::gpu::enable(true);
         assert!(crate::gpu::get().is_some(), "no GPU");
         type T = MpF<12>;
-        for n in [300usize, 1100] {
+        let sizes: Vec<usize> = std::env::var("HSQ_TRI_N").ok().map(|v| v.split(',').map(|x| x.parse().unwrap()).collect()).unwrap_or(vec![300, 1100]);
+        let skip_cpu = std::env::var_os("HSQ_TRI_NOCPU").is_some();
+        for n in sizes {
             let mut p = Packed::<T>::zeros(n);
             let mut seed = 31u64;
             for i in 0..n {
@@ -1542,6 +1558,10 @@ mod tests {
             let t = std::time::Instant::now();
             let (dg, og, hg) = tridiagonalize(&mut p);
             let tg = t.elapsed().as_secs_f64();
+            if skip_cpu {
+                println!("tridiag n={n}: gpu {tg:.2}s");
+                continue;
+            }
             let t = std::time::Instant::now();
             let (dc, oc, hc) = tridiagonalize_cpu(&mut pc);
             let tc = t.elapsed().as_secs_f64();

@@ -444,6 +444,11 @@ extern "C" __declspec(dllexport) int mpg_tri_end(void* packed) {
     return 0;
 }
 
+extern "C" __declspec(dllexport) int mpg_sync() {
+    CK(cudaDeviceSynchronize());
+    return 0;
+}
+
 extern "C" __declspec(dllexport) int mpg_info(char* buf, int len) {
     cudaDeviceProp p;
     if (cudaGetDeviceProperties(&p, 0) != cudaSuccess) return -1;
