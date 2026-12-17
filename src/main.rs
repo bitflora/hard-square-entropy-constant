@@ -1,6 +1,7 @@
 mod bound;
 mod ctmrg;
 mod float;
+mod gpu;
 mod linalg;
 mod mpf;
 
@@ -76,6 +77,7 @@ fn parse_args() -> Args {
             "--bound-min" => a.bound_min = val.parse().unwrap(),
             "--checkpoint" => a.checkpoint = Some(val),
             "--resume" => a.resume = Some(val),
+            "--gpu" => gpu::enable(val == "1"),
             "--margin" => a.margin = val.parse().unwrap(),
             "--out" => a.out = Some(val),
             "--sizes" => a.sizes = Some(val.split(',').map(|s| s.parse().unwrap()).collect()),
@@ -108,6 +110,9 @@ fn run<T: Float>(args: &Args) {
         log10_tol,
         args.margin
     );
+    if let Some(g) = gpu::get() {
+        eprintln!("# GPU: {}", g.info);
+    }
     let mut out: Option<std::fs::File> = args.out.as_ref().map(|p| std::fs::File::create(p).unwrap());
     let header = "n,n0,n1,iters,secs,log10_dk,log10_last_kept,log10_first_dropped,agree_baxter,agree_chan,kappa,lb_iters,log10_kappa_minus_lb,lb,rho";
     println!("{header}");

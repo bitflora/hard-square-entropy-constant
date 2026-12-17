@@ -13,11 +13,14 @@ use std::ops::{Add, AddAssign, Div, Mul, MulAssign, Neg, Sub, SubAssign};
 
 use crate::float::Float;
 
+/// Layout is fixed (repr(C)) because gpu/mpgemm.cu reads it directly:
+/// m[L] (little-endian), exp: i32, neg: u8, 3 bytes padding.
 #[derive(Clone, Copy, Debug)]
+#[repr(C)]
 pub struct MpF<const L: usize> {
-    neg: bool,
-    exp: i32,
     m: [u64; L],
+    exp: i32,
+    neg: bool,
 }
 
 const ZERO_EXP: i32 = i32::MIN / 4;
@@ -681,6 +684,22 @@ impl<const L: usize> Float for MpF<L> {
     fn acc_get(acc: &MpAcc<L>) -> Self {
         acc.result()
     }
+    fn exp2(&self) -> i64 {
+        if self.is_zero() { i64::MIN } else { self.exp as i64 }
+    }
+    fn mp_limbs() -> usize {
+        L
+    }
+    fn acc_from_raw(raw: &[u64]) -> MpAcc<L> {
+        let mut a = MpAcc::<L>::new();
+        a.a[..L + 2].copy_from_slice(&raw[..L + 2]);
+        a.emax = raw[L + 2] as i64;
+        a.started = raw[L + 3] != 0;
+        a
+    }
+    fn acc_emax(acc: &MpAcc<L>) -> i64 {
+        if acc.started { acc.emax } else { i64::MIN }
+    }
     fn zero() -> Self {
         Self::zero()
     }
@@ -809,6 +828,16 @@ mod tests {
         acc.add_prod(&M::from_f64(1e10), &M::from_f64(1e10));
         acc.add_prod(&M::from_f64(-1e10), &M::from_f64(1e10));
         assert!((acc.result().to_f64() - 1e-30).abs() < 1e-45); // 1e-50 relative: kept
+    }
+
+    #[test]
+    fn layout() {
+        assert_eq!(std::mem::size_of::<MpF<12>>(), 104);
+        let x = MpF::<4>::from_f64(-0.75);
+        let w: [u32; 10] = unsafe { std::mem::transmute(x) };
+        assert_eq!(w[7], 0xc000_0000);
+        assert_eq!(w[8] as i32, x.exp);
+        assert_eq!(w[9] & 0xff, 1);
     }
 
     #[test]

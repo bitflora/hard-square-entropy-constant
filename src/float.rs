@@ -25,6 +25,18 @@ pub trait Float:
     fn acc_prod(acc: &mut Self::Acc, a: &Self, b: &Self);
     fn acc_add(acc: &mut Self::Acc, a: &Self);
     fn acc_get(acc: &Self::Acc) -> Self;
+    /// Binary exponent e with |x| in [2^(e-1), 2^e) (i64::MIN for zero).
+    fn exp2(&self) -> i64;
+    /// Limb count for MpF<L> (0 for other types): GPU offload is MpF-only.
+    fn mp_limbs() -> usize {
+        0
+    }
+    /// Accumulator from a GPU record ((L+2) limbs, emax, started).
+    fn acc_from_raw(_raw: &[u64]) -> Self::Acc {
+        unimplemented!()
+    }
+    /// Largest term exponent seen by an accumulator (i64::MIN if empty).
+    fn acc_emax(acc: &Self::Acc) -> i64;
 
     fn zero() -> Self;
     fn one() -> Self;
@@ -70,6 +82,12 @@ impl Float for f64 {
     }
     fn acc_get(acc: &f64) -> f64 {
         *acc
+    }
+    fn exp2(&self) -> i64 {
+        if *self == 0.0 { i64::MIN } else { self.abs().log2().floor() as i64 + 1 }
+    }
+    fn acc_emax(acc: &f64) -> i64 {
+        acc.exp2()
     }
     fn zero() -> Self {
         0.0

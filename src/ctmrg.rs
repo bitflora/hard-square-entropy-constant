@@ -11,7 +11,7 @@
 //! z^{(a+b+c+d)/4} if no adjacent pair is doubly occupied, else 0.
 
 use crate::float::Float;
-use crate::linalg::{dot, gemm_nn, gemm_nt, packed_eigen, poff, Mat, Packed, SyncPtr};
+use crate::linalg::{dot, gemm_mat, packed_eigen, poff, Mat, Packed, SyncPtr};
 use rayon::prelude::*;
 
 use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
@@ -98,7 +98,7 @@ impl<T: Float> State<T> {
                 }
             });
             let out = SyncPtr(al0.d.as_mut_ptr());
-            gemm_nt(n0, n0, n, |i| rm.row(i), |j| rm.row(j), true, |i, j, v| unsafe {
+            gemm_mat(n0, n0, n, &rm.d, n, &rm.d, n, false, true, |i, j, v| unsafe {
                 *out.get().add(poff(i) + j) = v;
             });
             // q^T block: rows n0.., cols 0..n0 : (q^T)[j][i] = z4 sum_k f01[k][j] a0[k] f00[i][k]
@@ -109,11 +109,11 @@ impl<T: Float> State<T> {
                     row[k] = self.f01.d[k * n1 + j] * sa0[k];
                 }
             });
-            gemm_nt(n1, n0, n0, |j| g.row(j), |i| &rm.row(i)[..n0], false, |j, i, v| unsafe {
+            gemm_mat(n1, n0, n0, &g.d, n0, &rm.d, n, false, false, |j, i, v| unsafe {
                 *out.get().add(poff(n0 + j) + i) = v * z4;
             });
             drop(rm);
-            gemm_nt(n1, n1, n0, |i| g.row(i), |j| g.row(j), true, |i, j, v| unsafe {
+            gemm_mat(n1, n1, n0, &g.d, n0, &g.d, n0, false, true, |i, j, v| unsafe {
                 *out.get().add(poff(n0 + i) + n0 + j) = v * z2;
             });
         }
@@ -161,25 +161,25 @@ impl<T: Float> State<T> {
         {
             let out = SyncPtr(wt.d.as_mut_ptr());
             // cols j < n0: sum_k Pa[c][k] f00[j][k]  (+ z4 sum_k Pb[c][k] f01[j][k], second pass)
-            gemm_nt(k0, n0, n0, |c| &p0t.row(c)[..n0], |j| f00.row(j), false, |c, j, v| unsafe {
+            gemm_mat(k0, n0, n0, &p0t.d, n, &f00.d, n0, false, false, |c, j, v| unsafe {
                 *out.get().add(c * n + j) = v;
             });
-            gemm_nt(k0, n0, n1, |c| &p0t.row(c)[n0..], |j| f01.row(j), false, |c, j, v| unsafe {
+            gemm_mat(k0, n0, n1, &p0t.d[n0..], n, &f01.d, n1, false, false, |c, j, v| unsafe {
                 let p = out.get().add(c * n + j);
                 *p = *p + v * z4;
             });
             // cols n0 + j: z4 sum_k Pa[c][k] f01[k][j]
-            gemm_nn(k0, n1, n0, |c| &p0t.row(c)[..n0], |k, j| f01.d[k * n1 + j], false, |c, j, v| unsafe {
+            gemm_mat(k0, n1, n0, &p0t.d, n, &f01.d, n1, true, false, |c, j, v| unsafe {
                 *out.get().add(c * n + n0 + j) = v * z4;
             });
         }
         let mut xt = Mat::<T>::zeros(k1, n);
         {
             let out = SyncPtr(xt.d.as_mut_ptr());
-            gemm_nt(k1, n0, n0, |c| p1t.row(c), |j| f00.row(j), false, |c, j, v| unsafe {
+            gemm_mat(k1, n0, n0, &p1t.d, n0, &f00.d, n0, false, false, |c, j, v| unsafe {
                 *out.get().add(c * n + j) = v * z4;
             });
-            gemm_nn(k1, n1, n0, |c| p1t.row(c), |k, j| f01.d[k * n1 + j], false, |c, j, v| unsafe {
+            gemm_mat(k1, n1, n0, &p1t.d, n0, &f01.d, n1, true, false, |c, j, v| unsafe {
                 *out.get().add(c * n + n0 + j) = v * z2;
             });
         }
@@ -188,7 +188,7 @@ impl<T: Float> State<T> {
         let mut f00n = Mat::<T>::zeros(k0, k0);
         {
             let out = SyncPtr(f00n.d.as_mut_ptr());
-            gemm_nt(k0, k0, n, |c| p0t.row(c), |d| wt.row(d), true, |c, d, v| unsafe {
+            gemm_mat(k0, k0, n, &p0t.d, n, &wt.d, n, false, true, |c, d, v| unsafe {
                 *out.get().add(c * k0 + d) = v;
                 *out.get().add(d * k0 + c) = v;
             });
@@ -197,7 +197,7 @@ impl<T: Float> State<T> {
         let mut f01n = Mat::<T>::zeros(k0, k1);
         {
             let out = SyncPtr(f01n.d.as_mut_ptr());
-            gemm_nt(k0, k1, n, |c| p0t.row(c), |d| xt.row(d), false, |c, d, v| unsafe {
+            gemm_mat(k0, k1, n, &p0t.d, n, &xt.d, n, false, false, |c, d, v| unsafe {
                 *out.get().add(c * k1 + d) = v;
             });
         }
@@ -269,18 +269,18 @@ impl<T: Float> State<T> {
             sum(&p)
         };
         // N2 = ||B00^2||^2 + 4 z4 ||B00 B01||^2 + 2 z2 ||B01^T B01||^2
-        let s_sq = sym_gram_sq(n0, n0, |i| b00.row(i));
+        let s_sq = sym_gram_sq(n0, n0, &b00.d);
         let mut y = Mat::<T>::zeros(n0, n1);
         {
             let out = SyncPtr(y.d.as_mut_ptr());
-            gemm_nn(n0, n1, n0, |i| b00.row(i), |k, j| b01.d[k * n1 + j], false, |i, j, v| unsafe {
+            gemm_mat(n0, n1, n0, &b00.d, n0, &b01.d, n1, true, false, |i, j, v| unsafe {
                 *out.get().add(i * n1 + j) = v;
             });
         }
         let y_sq = frob_sq(&y);
         drop(y);
         let b10 = b01.transpose();
-        let u_sq = sym_gram_sq(n1, n0, |i| b10.row(i));
+        let u_sq = sym_gram_sq(n1, n0, &b10.d);
         let n2 = s_sq + y_sq * T::from_f64(4.0) * z4 + u_sq * T::from_f64(2.0) * z2;
         n1s * n2 / (d * d)
     }
@@ -296,10 +296,10 @@ fn sum<T: Float>(v: &[T]) -> T {
 }
 
 /// ||M||_F^2 for M = X X^T (m x m, X given by rows of length k), from the lower triangle.
-fn sym_gram_sq<'a, T: Float + 'a>(m: usize, k: usize, x: impl Fn(usize) -> &'a [T] + Sync) -> T {
+fn sym_gram_sq<T: Float>(m: usize, k: usize, x: &[T]) -> T {
     let mut g = Packed::<T>::zeros(m);
     let out = SyncPtr(g.d.as_mut_ptr());
-    gemm_nt(m, m, k, &x, &x, true, |i, j, v| unsafe {
+    gemm_mat(m, m, k, x, k, x, k, false, true, |i, j, v| unsafe {
         *out.get().add(poff(i) + j) = v;
     });
     let p: Vec<T> = (0..m)

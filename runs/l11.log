@@ -1,0 +1,7 @@
+# arithmetic MpF<11> (704 bits, ~211 digits) ; z = 1 ; print 203 digits ; log10 tol -195 ; margin -3
+# converting checkpoint from MpF<8> (512 bits, ~154 digits) to MpF<11> (704 bits, ~211 digits)
+# resumed from runs/l8_n1674.ckpt: n0=993 n1=681
+# n=2000 it=7 time split: expand 84.17s eigen 530.10s project 258.97s kappa 78.68s
+# checkpoint n=2000 -> runs/l11.ckpt (230.3 MB)
+# n=2400 it=8 time split: expand 170.58s eigen 1040.04s project 521.45s kappa 153.43s
+# checkpoint n=2400 -> runs/l11.ckpt (331.7 MB)

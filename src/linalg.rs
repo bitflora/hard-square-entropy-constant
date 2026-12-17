@@ -494,6 +494,114 @@ impl<T: Float> SymEig<T> {
     }
 }
 
+/// z_c <- P_{n-1} ... P_1 z_c for every row z_c of `z` (k x n), reflectors
+/// P_i = I - u_i u_i^T / h_i with u_i = a.row(i)[..i]; one reflector at a time,
+/// in panels so the reflectors stay in cache.
+fn apply_reflectors<T: Float>(a: &Packed<T>, invh: &[T], z: &mut Mat<T>) {
+    let n = a.n;
+    const RP: usize = 16;
+    let mut i0 = 1;
+    while i0 < n {
+        let i1 = (i0 + RP).min(n);
+        z.d.par_chunks_mut(n).for_each(|zr| {
+            for i in i0..i1 {
+                if invh[i] == T::zero() {
+                    continue;
+                }
+                let u = &a.row(i)[..i];
+                let s = -(dot(u, &zr[..i]) * invh[i]);
+                for (x, uj) in zr[..i].iter_mut().zip(u) {
+                    let mut c = T::acc_new();
+                    T::acc_add(&mut c, x);
+                    T::acc_prod(&mut c, &s, uj);
+                    *x = T::acc_get(&c);
+                }
+            }
+        });
+        i0 = i1;
+    }
+}
+
+/// Same transformation in compact-WY panels (LAPACK dlarft/dlarfb, forward,
+/// columnwise): for reflectors i0..i1, H = P_{i1-1} ... P_{i0} = I - V T V^T
+/// with V = [u_{i1-1}, ..., u_{i0}], so z <- z - V (T (V^T z)). The three
+/// products are GEMMs (GPU when available).
+fn apply_reflectors_wy<T: Float>(a: &Packed<T>, invh: &[T], z: &mut Mat<T>) {
+    let n = a.n;
+    let kz = z.rows;
+    const NB: usize = 256;
+    let mut i0 = 1;
+    while i0 < n {
+        let i1 = (i0 + NB).min(n);
+        let nb = i1 - i0;
+        let len = i1 - 1; // longest reflector in the panel
+        // Vt row c = u_{i1-1-c}, zero padded to len
+        let mut vt = Mat::<T>::zeros(nb, len);
+        vt.d.par_chunks_mut(len).enumerate().for_each(|(c, row)| {
+            let i = i1 - 1 - c;
+            row[..i].copy_from_slice(&a.row(i)[..i]);
+        });
+        let tau: Vec<T> = (0..nb).map(|c| invh[i1 - 1 - c]).collect();
+        // Gram matrix G = Vt Vt^T (only the strict upper part is used)
+        let mut gm = Mat::<T>::zeros(nb, nb);
+        {
+            let out = SyncPtr(gm.d.as_mut_ptr());
+            gemm_mat(nb, nb, len, &vt.d, len, &vt.d, len, false, true, |i, j, v| unsafe {
+                *out.get().add(i * nb + j) = v;
+                *out.get().add(j * nb + i) = v;
+            });
+        }
+        // T upper triangular: T[c][c] = tau_c, T[0..c][c] = -tau_c T[0..c][0..c] G[0..c][c]
+        let mut tm = Mat::<T>::zeros(nb, nb);
+        for c in 0..nb {
+            tm.set(c, c, tau[c]);
+            if tau[c] == T::zero() {
+                continue;
+            }
+            let ntau = -tau[c];
+            let col: Vec<T> = (0..c)
+                .into_par_iter()
+                .map(|r| {
+                    let mut acc = T::acc_new();
+                    for q in r..c {
+                        T::acc_prod(&mut acc, &tm.d[r * nb + q], &gm.d[q * nb + c]);
+                    }
+                    T::acc_get(&acc) * ntau
+                })
+                .collect();
+            for (r, v) in col.into_iter().enumerate() {
+                tm.d[r * nb + c] = v;
+            }
+        }
+        // Y = Vt Z^T (nb x kz)
+        let mut y = Mat::<T>::zeros(nb, kz);
+        {
+            let out = SyncPtr(y.d.as_mut_ptr());
+            gemm_mat(nb, kz, len, &vt.d, len, &z.d, n, false, false, |i, j, v| unsafe {
+                *out.get().add(i * kz + j) = v;
+            });
+        }
+        // Y2^T = (T Y)^T (kz x nb)
+        let mut y2t = Mat::<T>::zeros(kz, nb);
+        {
+            let out = SyncPtr(y2t.d.as_mut_ptr());
+            gemm_mat(nb, kz, nb, &tm.d, nb, &y.d, kz, true, false, |i, j, v| unsafe {
+                *out.get().add(j * nb + i) = v;
+            });
+        }
+        drop(y);
+        // Z[c][r] -= (Y2^T Vt)[c][r], r < len
+        {
+            let out = SyncPtr(z.d.as_mut_ptr());
+            gemm_mat(kz, len, nb, &y2t.d, nb, &vt.d, len, true, false, |c, r, v| unsafe {
+                let p = out.get().add(c * n + r);
+                *p = *p - v;
+            });
+        }
+        i0 = i1;
+    }
+}
+
 /// Unit eigenvector of the symmetric tridiagonal matrix (diag, off) for the
 /// (accurately known) eigenvalue `lam`, by inverse iteration with a
 /// partially pivoted tridiagonal LU (LAPACK dgttrf/dgtts2 scheme).
@@ -593,6 +701,15 @@ where
     FO: Fn(usize, usize, T) + Sync,
 {
     let nblk = m.div_ceil(GM);
+    let diag = std::env::var_os("HSQ_GEMMDIAG").is_some();
+    let rowmax = |r: &[T]| r[..k].iter().map(|x| x.exp2()).max().unwrap_or(i64::MIN);
+    let (ea, eb): (Vec<i64>, Vec<i64>) = if diag {
+        ((0..m).into_par_iter().map(|i| rowmax(a(i))).collect(), (0..n).into_par_iter().map(|j| rowmax(b(j))).collect())
+    } else {
+        (vec![], vec![])
+    };
+    let worst = std::sync::atomic::AtomicI64::new(0);
+    let hist: Vec<std::sync::atomic::AtomicU64> = (0..8).map(|_| std::sync::atomic::AtomicU64::new(0)).collect();
     (0..nblk).into_par_iter().for_each(|ib| {
         let i0 = ib * GM;
         let i1 = (i0 + GM).min(m);
@@ -622,12 +739,26 @@ where
             for ii in 0..(i1 - i0) {
                 let jlim = if lower { (i0 + ii + 1).min(j1) } else { j1 };
                 for jj in 0..jlim.saturating_sub(j0) {
+                    if diag {
+                        let em = T::acc_emax(&acc[ii][jj]);
+                        let (x, y) = (ea[i0 + ii], eb[j0 + jj]);
+                        if em != i64::MIN && x != i64::MIN && y != i64::MIN {
+                            let loss = x + y - em;
+                            worst.fetch_max(loss, std::sync::atomic::Ordering::Relaxed);
+                            let bkt = match loss { l if l < 32 => 0, l if l < 64 => 1, l if l < 128 => 2, l if l < 256 => 3, l if l < 512 => 4, _ => 5 };
+                            hist[bkt].fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                        }
+                    }
                     out(i0 + ii, j0 + jj, T::acc_get(&acc[ii][jj]));
                 }
             }
             j0 = j1;
         }
     });
+    if diag {
+        let h: Vec<u64> = hist.iter().map(|x| x.load(std::sync::atomic::Ordering::Relaxed)).collect();
+        eprintln!("#   gemm {m}x{n}x{k}: worst rowmax-vs-term loss {} bits; hist <32,<64,<128,<256,<512,more {:?}", worst.into_inner(), &h[..6]);
+    }
 }
 
 /// C[i][j] = sum_t A_i[t] B[t][j], with B given elementwise by `b(t, j)`
@@ -670,6 +801,87 @@ where
             },
         );
         j0 = j1;
+    }
+}
+
+/// GEMM on strided row-major operands, dispatched to the GPU when available
+/// and the product is large enough, else to the CPU kernels above.
+/// A: row i = a[i*lda .. i*lda+k]. B: if `bnn`, B[t][j] = b[t*ldb + j]
+/// (C = A B); else row j = b[j*ldb .. j*ldb+k] (C = A B^T).
+#[allow(clippy::too_many_arguments)]
+pub fn gemm_mat<T: Float, FO>(
+    m: usize,
+    n: usize,
+    k: usize,
+    a: &[T],
+    lda: usize,
+    b: &[T],
+    ldb: usize,
+    bnn: bool,
+    lower: bool,
+    out: FO,
+) where
+    FO: Fn(usize, usize, T) + Sync,
+{
+    if m == 0 || n == 0 {
+        return;
+    }
+    let l = T::mp_limbs();
+    static MIN: std::sync::OnceLock<f64> = std::sync::OnceLock::new();
+    let min = *MIN.get_or_init(|| std::env::var("HSQ_GPU_MIN").ok().and_then(|v| v.parse().ok()).unwrap_or(2e7));
+    let gpu = if l > 0 && (m * n * k) as f64 >= min { crate::gpu::get() } else { None };
+    if let Some(g) = gpu {
+        const BLK: usize = 2048;
+        let rec = l + 4;
+        let mut buf: Vec<u64> = Vec::with_capacity(BLK.min(m) * BLK.min(n) * rec);
+        // contents are fully written by the GPU before being read
+        #[allow(clippy::uninit_vec)]
+        unsafe {
+            buf.set_len(BLK.min(m) * BLK.min(n) * rec)
+        };
+        let mut i0 = 0;
+        while i0 < m {
+            let i1 = (i0 + BLK).min(m);
+            let mut j0 = 0;
+            let jend = if lower { i1.min(n) } else { n };
+            while j0 < jend {
+                let j1 = (j0 + BLK).min(jend);
+                let (bm, bn) = (i1 - i0, j1 - j0);
+                let lw = lower && j0 == i0; // diagonal block: lower triangle only
+                let bptr = if bnn { b[j0..].as_ptr() } else { b[j0 * ldb..].as_ptr() };
+                unsafe {
+                    g.gemm_raw(
+                        l,
+                        bnn,
+                        bm,
+                        bn,
+                        k,
+                        a[i0 * lda..].as_ptr() as *const std::ffi::c_void,
+                        lda,
+                        bptr as *const std::ffi::c_void,
+                        ldb,
+                        lw,
+                        &mut buf[..bm * bn * rec],
+                    );
+                }
+                let bufr = &buf;
+                (0..bm).into_par_iter().for_each(|ii| {
+                    let jl = if lower { (i0 + ii + 1).min(j1) } else { j1 };
+                    for jj in 0..jl.saturating_sub(j0) {
+                        let r = &bufr[(ii * bn + jj) * rec..(ii * bn + jj + 1) * rec];
+                        out(i0 + ii, j0 + jj, T::acc_get(&T::acc_from_raw(r)));
+                    }
+                });
+                j0 = j1;
+            }
+            i0 = i1;
+        }
+        return;
+    }
+    if bnn {
+        gemm_nn(m, n, k, |i| &a[i * lda..i * lda + k], |t, j| b[t * ldb + j], lower, out)
+    } else {
+        gemm_nt(m, n, k, |i| &a[i * lda..i * lda + k], |j| &b[j * ldb..j * ldb + k], lower, out)
     }
 }
 
@@ -726,6 +938,112 @@ fn tri_chunks(rows: usize, parts: usize) -> Vec<usize> {
 /// h_i = 0 meaning identity), and A = Q T Q^T with Q = P_{n-1} ... P_1.
 /// Returns (diag of T, off-diagonal T[i][i-1] at index i-1, h).
 pub fn tridiagonalize<T: Float>(a: &mut Packed<T>) -> (Vec<T>, Vec<T>, Vec<T>) {
+    if T::mp_limbs() > 0 && a.n >= 256 {
+        if let Some(g) = crate::gpu::get() {
+            return tridiagonalize_gpu(g, a);
+        }
+    }
+    tridiagonalize_cpu(a)
+}
+
+/// As `tridiagonalize_cpu`, with the matrix resident on the GPU: the matvec
+/// and rank-2 update run there; the O(i) Householder scalars and the
+/// combination of the matvec partial sums run here.
+fn tridiagonalize_gpu<T: Float>(g: &crate::gpu::Gpu, a: &mut Packed<T>) -> (Vec<T>, Vec<T>, Vec<T>) {
+    use std::ffi::c_void;
+    let n = a.n;
+    let l = T::mp_limbs();
+    let zero = T::zero();
+    let mut diag = vec![zero; n];
+    let mut off = vec![zero; n.saturating_sub(1)];
+    let mut hs = vec![zero; n];
+    const SPL: usize = 8;
+    let rec = l + 4;
+    let mut recs: Vec<u64> = vec![0; n * SPL * rec];
+    let mut row: Vec<T> = vec![zero; n];
+    unsafe {
+        assert_eq!((g.tri_begin)(l as i32, n as i64, a.d.as_ptr() as *const c_void), 0, "tri_begin");
+    }
+    for i in (1..n).rev() {
+        unsafe {
+            assert_eq!((g.tri_get)(poff(i) as i64, (i + 1) as i64, row.as_mut_ptr() as *mut c_void), 0);
+        }
+        diag[i] = row[i];
+        if i == 1 {
+            off[0] = row[0];
+            continue;
+        }
+        let mut sc = T::acc_new();
+        for x in &row[..i] {
+            T::acc_add(&mut sc, &x.abs());
+        }
+        let scale = T::acc_get(&sc);
+        if scale == zero {
+            continue;
+        }
+        let inv = T::one() / scale;
+        let mut hacc = T::acc_new();
+        for x in row[..i].iter_mut() {
+            *x *= inv;
+            T::acc_prod(&mut hacc, x, x);
+        }
+        let mut h = T::acc_get(&hacc);
+        let f = row[i - 1];
+        let mut gg = h.sqrt();
+        if f > zero {
+            gg = -gg;
+        }
+        off[i - 1] = scale * gg;
+        h = h - f * gg;
+        row[i - 1] = f - gg;
+        hs[i] = h;
+        let u = &row[..i];
+        unsafe {
+            assert_eq!(
+                (g.tri_matvec)(i as i64, u.as_ptr() as *const c_void, SPL as i32, recs.as_mut_ptr() as *mut c_void),
+                0
+            );
+        }
+        let invh = T::one() / h;
+        let recr = &recs;
+        let p: Vec<T> = (0..i)
+            .into_par_iter()
+            .with_min_len(256)
+            .map(|k| {
+                let mut c = T::acc_new();
+                for s in 0..SPL {
+                    let r = &recr[(k * SPL + s) * rec..(k * SPL + s + 1) * rec];
+                    T::acc_add(&mut c, &T::acc_get(&T::acc_from_raw(r)));
+                }
+                T::acc_get(&c) * invh
+            })
+            .collect();
+        let kk = dot(u, &p) / (h + h);
+        let q: Vec<T> = p.iter().zip(u).map(|(pj, uj)| *pj - kk * *uj).collect();
+        let nq: Vec<T> = q.iter().map(|x| -*x).collect();
+        let nu: Vec<T> = u.iter().map(|x| -*x).collect();
+        unsafe {
+            assert_eq!(
+                (g.tri_update)(
+                    i as i64,
+                    q.as_ptr() as *const c_void,
+                    nq.as_ptr() as *const c_void,
+                    nu.as_ptr() as *const c_void
+                ),
+                0
+            );
+        }
+    }
+    unsafe {
+        assert_eq!((g.tri_end)(a.d.as_mut_ptr() as *mut c_void), 0, "tri_end");
+    }
+    if n > 0 {
+        diag[0] = a.d[0];
+    }
+    (diag, off, hs)
+}
+
+fn tridiagonalize_cpu<T: Float>(a: &mut Packed<T>) -> (Vec<T>, Vec<T>, Vec<T>) {
     let n = a.n;
     let zero = T::zero();
     let mut diag = vec![zero; n];
@@ -836,19 +1154,93 @@ pub struct PackedEig<T> {
     hs: Vec<T>,
 }
 
+/// Eigenvalues (unsorted, in place in `d`) of the symmetric tridiagonal
+/// matrix with diagonal `d` and off-diagonal `off`, by the rational QL
+/// algorithm (EISPACK tqlrat). The inner loop has no square roots and one
+/// reciprocal (of r*g, shared by the two quotients e2/r and e2/g).
+pub fn tqlrat<T: Float>(d: &mut [T], off: &[T]) {
+    let n = d.len();
+    if n <= 1 {
+        return;
+    }
+    let zero = T::zero();
+    let one = T::one();
+    let mut e2: Vec<T> = off.iter().map(|x| *x * *x).collect();
+    e2.resize(n, zero);
+    let eps = T::eps();
+    let (mut f, mut t, mut b, mut c) = (zero, zero, zero, zero);
+    for l in 0..n {
+        let h = d[l].abs() + e2[l].sqrt();
+        if t < h {
+            t = h;
+            b = eps * t;
+            c = b * b;
+        }
+        let mut m = l;
+        while e2[m] > c {
+            m += 1;
+        }
+        if m > l {
+            let mut it = 0;
+            loop {
+                it += 1;
+                assert!(it < 100, "tqlrat failed to converge");
+                let l1 = l + 1;
+                let s = e2[l].sqrt();
+                let g = d[l];
+                let p = (d[l1] - g) / (s + s);
+                let r = T::hypot(p, one);
+                d[l] = s / (if p < zero { p - r } else { p + r });
+                let h = g - d[l];
+                for x in d[l1..].iter_mut() {
+                    *x -= h;
+                }
+                f += h;
+                let mut g = d[m];
+                if g == zero {
+                    g = b;
+                }
+                let mut h = g;
+                let mut s = zero;
+                for i in (l..m).rev() {
+                    let p = g * h;
+                    let r = p + e2[i];
+                    e2[i + 1] = s * r;
+                    let inv = one / (r * g); // 1/r = g*inv, 1/g = r*inv
+                    s = e2[i] * g * inv;
+                    d[i + 1] = h + s * (h + d[i]);
+                    let mut gn = d[i] - e2[i] * r * inv;
+                    if gn == zero {
+                        gn = b;
+                    }
+                    h = gn * p * g * inv;
+                    g = gn;
+                }
+                e2[l] = s * g;
+                d[l] = h;
+                if h == zero {
+                    break;
+                }
+                if e2[l].abs() <= (c / h).abs() {
+                    break;
+                }
+                e2[l] = h * e2[l];
+                if e2[l] == zero {
+                    break;
+                }
+            }
+        }
+        d[l] += f;
+    }
+}
+
 pub fn packed_eigen<T: Float>(mut a: Packed<T>) -> PackedEig<T> {
     let n = a.n;
     let t = std::time::Instant::now();
     let (diag, off, hs) = tridiagonalize(&mut a);
     let t1 = t.elapsed().as_secs_f64();
     let mut d = diag.clone();
-    let mut e = vec![T::zero(); n];
-    for i in 1..n {
-        e[i] = off[i - 1];
-    }
-    if n > 0 {
-        tql2_impl::<T>(n, None, &mut d, &mut e);
-    }
+    tqlrat(&mut d, &off);
     d.sort_by(|x, y| y.partial_cmp(x).unwrap());
     if std::env::var_os("HSQ_PROF").is_some() {
         eprintln!("#   eig n={n}: tridiag {t1:.2}s ql {:.2}s", t.elapsed().as_secs_f64() - t1);
@@ -909,29 +1301,13 @@ impl<T: Float> PackedEig<T> {
                 }
             }
         }
-        // v = P_{n-1} ... P_1 z : apply P_1 first, in panels of reflectors
-        const RP: usize = 16;
+        // v = P_{n-1} ... P_1 z : apply P_1 first
         let invh: Vec<T> = self.hs.iter().map(|h| if *h == T::zero() { T::zero() } else { T::one() / *h }).collect();
-        let a = &self.a;
-        let mut i0 = 1;
-        while i0 < n {
-            let i1 = (i0 + RP).min(n);
-            z.d.par_chunks_mut(n).for_each(|zr| {
-                for i in i0..i1 {
-                    if invh[i] == T::zero() {
-                        continue;
-                    }
-                    let u = &a.row(i)[..i];
-                    let s = -(dot(u, &zr[..i]) * invh[i]);
-                    for (x, uj) in zr[..i].iter_mut().zip(u) {
-                        let mut c = T::acc_new();
-                        T::acc_add(&mut c, x);
-                        T::acc_prod(&mut c, &s, uj);
-                        *x = T::acc_get(&c);
-                    }
-                }
-            });
-            i0 = i1;
+        let use_wy = T::mp_limbs() > 0 && n >= 512 && crate::gpu::get().is_some();
+        if use_wy {
+            apply_reflectors_wy(&self.a, &invh, &mut z);
+        } else {
+            apply_reflectors(&self.a, &invh, &mut z);
         }
         z
     }
@@ -1083,6 +1459,164 @@ mod tests {
             let dt = t.elapsed().as_secs_f64();
             println!("gemm_nt threads {th:2}: {:.1} ns/term/thread-equiv, {:.2e} terms/s", dt * 1e9 / (m * n * k) as f64 * th as f64, (m * n * k) as f64 / dt);
         }
+    }
+
+    #[test]
+    #[ignore]
+    fn bench_gpu() {
+        crate::gpu::enable(true);
+        assert!(crate::gpu::get().is_some(), "no GPU");
+        fn one<const L: usize>(m: usize, n: usize, k: usize) {
+            let a: Vec<MpF<L>> = (0..m * k).map(|i| MpF::<L>::from_f64(((i * 7919) % 1000) as f64 / 999.0 - 0.5)).collect();
+            let b: Vec<MpF<L>> = (0..n * k).map(|i| MpF::<L>::from_f64(((i * 104729) % 1000) as f64 / 999.0 - 0.5)).collect();
+            let mut c = vec![MpF::<L>::zero(); m * n];
+            let p = SyncPtr(c.as_mut_ptr());
+            let t = std::time::Instant::now();
+            gemm_mat(m, n, k, &a, k, &b, k, false, false, |i, j, v| unsafe { *p.get().add(i * n + j) = v });
+            let dt = t.elapsed().as_secs_f64();
+            println!("GPU L={L} {m}x{n}x{k}: {dt:.2}s, {:.2e} terms/s", (m * n * k) as f64 / dt);
+        }
+        one::<8>(1024, 1024, 2000);
+        one::<12>(2048, 2048, 2000);
+        one::<12>(2048, 2048, 4000);
+    }
+
+    #[test]
+    #[ignore]
+    fn gpu_wy() {
+        crate::gpu::enable(true);
+        assert!(crate::gpu::get().is_some(), "no GPU");
+        type T = MpF<12>;
+        let n = 1300;
+        let mut p = Packed::<T>::zeros(n);
+        let mut seed = 77u64;
+        for i in 0..n {
+            for j in 0..=i {
+                seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+                let x = ((seed >> 11) as f64 / (1u64 << 53) as f64 - 0.5) * 0.8f64.powi((i + j) as i32 / 4);
+                p.d[poff(i) + j] = T::from_f64(x) / T::from_f64(7.0);
+            }
+        }
+        let (_, _, hs) = tridiagonalize(&mut p);
+        let invh: Vec<T> = hs.iter().map(|h| if *h == T::zero() { T::zero() } else { T::one() / *h }).collect();
+        let k = 700;
+        let mut z1 = Mat::<T>::zeros(k, n);
+        for (i, x) in z1.d.iter_mut().enumerate() {
+            *x = T::from_f64(((i * 7919) % 1013) as f64 / 1013.0 - 0.5);
+        }
+        let mut z2 = z1.clone();
+        let t = std::time::Instant::now();
+        apply_reflectors(&p, &invh, &mut z1);
+        let t1 = t.elapsed().as_secs_f64();
+        let t = std::time::Instant::now();
+        apply_reflectors_wy(&p, &invh, &mut z2);
+        let t2 = t.elapsed().as_secs_f64();
+        let mut worst = f64::NEG_INFINITY;
+        for (x, y) in z1.d.iter().zip(&z2.d) {
+            let d = (*x - *y).abs();
+            if d != T::zero() {
+                worst = worst.max(d.log10_abs());
+            }
+        }
+        println!("reflectors n={n} k={k}: plain {t1:.2}s, WY/GPU {t2:.2}s, worst abs diff 1e{worst:.1}");
+        assert!(worst < -220.0);
+    }
+
+    #[test]
+    #[ignore]
+    fn gpu_tridiag() {
+        crate::gpu::enable(true);
+        assert!(crate::gpu::get().is_some(), "no GPU");
+        type T = MpF<12>;
+        for n in [300usize, 1100] {
+            let mut p = Packed::<T>::zeros(n);
+            let mut seed = 31u64;
+            for i in 0..n {
+                for j in 0..=i {
+                    seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+                    let x = ((seed >> 11) as f64 / (1u64 << 53) as f64 - 0.5) * 0.7f64.powi((i + j) as i32 / 4);
+                    p.d[poff(i) + j] = T::from_f64(x) / T::from_f64(3.0);
+                }
+            }
+            let mut pc = Packed { n, d: p.d.clone() };
+            let t = std::time::Instant::now();
+            let (dg, og, hg) = tridiagonalize(&mut p);
+            let tg = t.elapsed().as_secs_f64();
+            let t = std::time::Instant::now();
+            let (dc, oc, hc) = tridiagonalize_cpu(&mut pc);
+            let tc = t.elapsed().as_secs_f64();
+            let _ = (hg, hc);
+            let (mut eg, mut ec) = (dg.clone(), dc.clone());
+            tqlrat(&mut eg, &og);
+            tqlrat(&mut ec, &oc);
+            eg.sort_by(|x, y| y.partial_cmp(x).unwrap());
+            ec.sort_by(|x, y| y.partial_cmp(x).unwrap());
+            let mut worst = f64::NEG_INFINITY;
+            for (x, y) in eg.iter().zip(&ec) {
+                let d = (*x - *y).abs();
+                if d != T::zero() {
+                    worst = worst.max(d.log10_abs());
+                }
+            }
+            println!("tridiag n={n}: gpu {tg:.2}s cpu {tc:.2}s, eigenvalues: worst absolute diff 1e{worst:.1} (norm ~0.2, eps 1e-231)");
+            assert!(worst < -225.0);
+        }
+    }
+
+    #[test]
+    #[ignore]
+    fn gpu_vs_cpu() {
+        crate::gpu::enable(true);
+        assert!(crate::gpu::get().is_some(), "no GPU");
+        fn one<const L: usize>(m: usize, n: usize, k: usize, bnn: bool, lower: bool) {
+            type T<const L: usize> = MpF<L>;
+            let mut seed = 99u64 + m as u64;
+            let mut r = || {
+                seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+                let x = (seed >> 11) as f64 / (1u64 << 53) as f64 - 0.5;
+                let e = ((seed >> 5) % 60) as i32 - 30;
+                if (seed >> 40) % 17 == 0 { T::<L>::zero() } else { T::<L>::from_f64(x * 2f64.powi(e)) / T::<L>::from_f64(3.0) }
+            };
+            let lda = k + 3;
+            let a: Vec<T<L>> = (0..m * lda).map(|_| r()).collect();
+            let (bl, ldb) = if bnn { (k * (n + 5), n + 5) } else { (n * (k + 1), k + 1) };
+            let b: Vec<T<L>> = (0..bl).map(|_| r()).collect();
+            let mut cg = vec![T::<L>::zero(); m * n];
+            let p = SyncPtr(cg.as_mut_ptr());
+            gemm_mat(m, n, k, &a, lda, &b, ldb, bnn, lower, |i, j, v| unsafe { *p.get().add(i * n + j) = v });
+            let mut worst = f64::NEG_INFINITY;
+            let mut nd = 0;
+            for i in 0..m {
+                for j in 0..n {
+                    if lower && j > i {
+                        assert!(cg[i * n + j] == T::<L>::zero());
+                        continue;
+                    }
+                    let mut c = T::<L>::acc_new();
+                    let mut mx = T::<L>::zero();
+                    for t in 0..k {
+                        let bv = if bnn { b[t * ldb + j] } else { b[j * ldb + t] };
+                        T::<L>::acc_prod(&mut c, &a[i * lda + t], &bv);
+                        let pr = (a[i * lda + t] * bv).abs();
+                        if pr > mx { mx = pr; }
+                    }
+                    let d = (T::<L>::acc_get(&c) - cg[i * n + j]).abs();
+                    if d != T::<L>::zero() {
+                        nd += 1;
+                        let rel = d.log10_abs() - mx.log10_abs();
+                        if rel > worst { worst = rel; }
+                    }
+                }
+            }
+            println!("L={L} {m}x{n}x{k} bnn={bnn} lower={lower} nonzero_diffs={nd}: worst |gpu-cpu|/max term = 1e{worst:.1} (ulp ~1e{:.1})", -(64.0 * L as f64) * 0.30103);
+            assert!(worst < -(64.0 * L as f64) * 0.30103 + 6.0);
+        }
+        one::<4>(70, 90, 1000, false, false);
+        one::<4>(90, 70, 1000, true, false);
+        one::<8>(300, 300, 300, false, true);
+        one::<11>(100, 130, 400, true, false);
+        one::<12>(2100, 40, 300, false, false);
+        one::<12>(130, 2100, 300, true, true);
     }
 
     #[test]
