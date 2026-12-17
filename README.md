@@ -54,7 +54,10 @@ tridiagonalisation and the eigenvector back-transform to `gpu\mpgemm.dll`
 CPU; the GPU and CPU paths gave identical κ in the cross-checks.
 `--vumps 1` runs the VUMPS cross-check instead of CTMRG, with the same
 `--limbs`, `--sizes`, `--tol`, `--margin`, `--gpu`, `--checkpoint` and
-`--resume` options (`--kdim` sets the Krylov dimension, default 6). Output is
+`--resume` options (`--kdim` sets the Krylov dimension, default 6).
+`--rot 1` runs CTMRG on the 45°-rotated lattice (diagonal corners, z = 1
+only), a check with a different truncation; it takes the same options. Pass an
+explicit `--tol` (e.g. `--tol -145` at 512 bits) with any of these. Output is
 CSV, one row per size: κ, digits agreeing with Baxter and
 with Chan–Rechnitzer, the smallest kept and largest dropped CTM eigenvalue,
 lower bound, and density. Stderr shows the time split per phase.
@@ -69,6 +72,9 @@ lower bound, and density. Stderr shows the time split per phase.
 | `src/ctmrg.rs` | hard-square CTMRG step (expand, diagonalise, keep the n largest across both sectors, project), eq. (24) κ estimator, density, checkpoints |
 | `src/bound.rs` | Chan–Rechnitzer variational bound κ ≥ η/ξ by power iteration from the CTM fixed point |
 | `src/vumps.rs` | VUMPS cross-check: variational uniform MPS for the row transfer matrix in the same spin-sector form, restarted Arnoldi eigensolvers, bond expansion, checkpoints |
+| `src/ctmrg_rot.rs` | rotated-lattice CTMRG: odd sublattice summed out, Baxter CTM of the resulting 2-state IRF model on the even sublattice (corners bounded by diagonals of Z²), κ = √κ_face, checkpoints |
+| `scripts/ctm_rot_proto.py` | f64 numpy prototype of the rotated-lattice CTMRG |
+| `scripts/compare_rot.py`, `scripts/rot_extrap.py` | per-size comparison of rotated and axis CTMRG; the combination 2κ_R − κ_C |
 | `scripts/vumps_proto.py` | f64 numpy prototype of the VUMPS equations |
 | `scripts/compare_vumps.py` | per-size comparison of VUMPS κ(χ) with CTMRG κ(n) and KAPPA.txt |
 | `scripts/analyze.py` | convergence fits, error law, time/RAM/disk projections |

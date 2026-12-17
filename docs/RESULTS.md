@@ -80,8 +80,9 @@ agreement with Chan–Rechnitzer's separate code, not by a method with
 different physics. VUMPS on the row transfer matrix was tried as a second
 method (§3c). It turns out to converge to the *same* fixed point as CTMRG at
 every n, so it checks the code and the n ≤ 1674 values but not the
-truncation error. A check with a different truncation would need a different
-ansatz, for example CTMRG on the 45°-rotated lattice.
+truncation error. CTMRG on the 45°-rotated lattice (§3d) does truncate a
+different object. It confirms the value to 127 decimals with a separate
+truncation path.
 
 ## 3b. κ to 175 decimals
 
@@ -244,6 +245,77 @@ and L plus 7 Krylov vectors, far beyond 32 GB of RAM unless it is restructured
 (packed symmetric storage, fewer Krylov vectors). On per-iteration cost it
 would be roughly 1.5–3× the 5 h GPU CTMRG run.
 
+## 3d. Rotated-lattice CTMRG (a different truncation)
+
+`--rot 1` (`src/ctmrg_rot.rs`, z = 1 only) runs Baxter's CTM on a different
+lattice. Sum out the odd sublattice of Z². Each odd site is the centre of a
+diagonal square of four even sites. What remains is a 2-state IRF model on the
+even sublattice, whose axes are the diagonals of Z², with face weight
+
+    W(a,b,c,d) = 1 + [a = b = c = d = 0]
+
+and no exclusion between IRF neighbours, which are diagonal in Z². That model
+has N/2 faces, so κ = √κ_face. Its corners are wedges bounded by two
+*diagonal* rays of Z², with the odd sites inside summed out. Its half-row
+states are configurations along a diagonal. These are different matrices from
+the axis-aligned CTM of §1–3b, truncated differently, so κ_R(n) approaches κ
+along its own path. F(1,1) is no longer zero, and both sectors expand to the
+full n states. Each step diagonalises two n × n matrices instead of n × n and
+n0 × n0. The equations are in the module comment. `scripts/ctm_rot_proto.py`
+is an f64 prototype of them. The rest of the code (`MpF`, GEMMs, the packed
+eigensolver, the stopping rule) is shared with `ctmrg.rs`.
+
+### Production run to n = 1674
+
+512-bit, GPU GEMMs, the same 73 sizes as the axis CTMRG and VUMPS runs: 28 min
+in total, 6.5 min at n = 1674 (5 iterations of 78 s). Output:
+`runs/rot_l8.csv`, `.log`, plus `runs/rot_l8_cmp.txt` (`scripts/compare_rot.py`)
+and `runs/rot_l8_extrap.txt` (`scripts/rot_extrap.py`). A 384-bit run to
+n = 310 (`runs/rot_l6.csv`) agrees.
+
+| n | log10 (κ − κ_C) | log10 (κ − κ_R) | (κ_R − κ_C)/(κ − κ_C) | log10 (κ − E), E = 2κ_R − κ_C |
+|---|---|---|---|---|
+| 422 | −87.31 | −87.61 | 0.4991 | −90.04 |
+| 781 | −102.94 | −103.24 | 0.4983 | −105.41 |
+| 1040 | −110.68 | −110.98 | 0.4976 | −113.00 |
+| 1258 | −115.95 | −116.25 | 0.4996 | −119.02 |
+| 1522 | −121.35 | −121.66 | 0.4995 | −124.34 |
+| 1674 | −124.08 | −124.38 | 0.4997 | −127.26 |
+
+(κ = KAPPA.txt, C = axis CTMRG, R = rotated.)
+
+* **It is a different truncation.** κ_R(n) − κ_C(n) is the size of the
+  truncation error itself (10⁻¹²⁴·⁴ at n = 1674), not tens of digits below it
+  as for VUMPS. The rotated error is very nearly half the axis error at every
+  size. The ratio (κ_R − κ_C)/(κ − κ_C) lies in [0.484, 0.4997] for all
+  n ≥ 30 and tends to ½.
+* **The spectra nearly coincide.** The kept CTM eigenvalues agree to the
+  printed two decimals of log10, and the sector split (n0, n1) matches at
+  71 of 73 sizes (n = 246 and 669 differ by one state). This is
+  expected: both corners are 90° wedges of the same model.
+* **Both approach from below, monotonically.** κ_R(n) never decreases over
+  the 73 sizes and stays below KAPPA.txt. κ − κ_R(1674) = 4.1·10⁻¹²⁵.
+* **The two paths combine.** Because the ratio is close to ½, E(n) = 2κ_R − κ_C
+  cancels the leading error and gains about 3 digits. E(n) stays below κ at
+  all 35 sizes n ≥ 100. E(1674) matches KAPPA.txt to **127 decimals**
+  (κ − E = 5.4·10⁻¹²⁸).
+
+**What this confirms.** Two CTM truncations that keep different corner
+matrices converge to the same limit along paths whose errors keep a stable
+1 : 2 ratio. Their combination at n = 1674 reproduces the 175-decimal value
+to 127 decimals, using no information from n > 1674 and no extrapolation in
+n. A fault in KAPPA.txt at decimals 125–127, or a wrong truncation-error
+model, would break the ratio. This is the closest the project has to an
+independent check of the truncation.
+
+**What it does not.** The ratio ½ is empirical, not proven, so E(n) is not a
+bound. Decimals 128–175 still rest on the n = 10 000 axis run of §3b. Running
+`--rot 1` to n = 10 000 at 768-bit would give E with an error around 10⁻¹⁷⁸
+and check all 175 decimals. As written, the step holds about 3 n² records at
+its peak (F, R and two packed Gram matrices), about 31 GB at n = 10 000.
+That is too much for 32 GB without trimming. On per-iteration cost it should
+be roughly 1.3–1.5× the 6.5 h axis run.
+
 ## 4. Cost to go further (time and disk)
 
 Model, from `python -I scripts/analyze.py runs/l7_prod.csv runs/l8_ext_part1.csv runs/l8_ext.csv`:
@@ -291,11 +363,11 @@ for 13–14 limbs.
   d·log10 H ≲ 110, and so are combinations of standard constants (π, log 2,
   Γ(1/4), Catalan's G, …). Chan–Rechnitzer's ISC attempt at 88 digits found
   nothing.
-* **Done since:** 175 digits (§3b); VUMPS cross-check to n = 1674 (§3c).
-* **Check with a different truncation:** CTMRG on the 45°-rotated lattice
-  (diagonal-to-diagonal transfer matrix) truncates a different object, so its
-  κ(n) sequence would converge to κ along a different path. VUMPS does not do
-  this (§3c).
+* **Done since:** 175 digits (§3b); VUMPS cross-check to n = 1674 (§3c);
+  rotated-lattice CTMRG to n = 1674, 127 decimals from a second truncation (§3d).
+* **Rotated CTMRG to n = 10 000:** would check decimals 128–175 through
+  E = 2κ_R − κ_C. It first needs the step's peak memory cut from about 3 n²
+  to 2 n² records (§3d).
 * **Precision cross-check at n = 10 000:** a 832-bit rerun would need
   L = 13 GPU kernels (register pressure) or a CPU run of days.
 * **OEIS A085850** could be updated with the Chan–Rechnitzer reference and

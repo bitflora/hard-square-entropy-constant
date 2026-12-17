@@ -1,5 +1,6 @@
 mod bound;
 mod ctmrg;
+mod ctmrg_rot;
 mod float;
 mod gpu;
 mod linalg;
@@ -40,6 +41,7 @@ struct Args {
     resume: Option<String>,
     vumps: bool,
     kdim: usize,
+    rot: bool,
 }
 
 fn parse_args() -> Args {
@@ -61,6 +63,7 @@ fn parse_args() -> Args {
         resume: None,
         vumps: false,
         kdim: 6,
+        rot: false,
     };
     let v: Vec<String> = std::env::args().collect();
     let mut i = 1;
@@ -87,6 +90,7 @@ fn parse_args() -> Args {
             "--gpu" => gpu::enable(val == "1"),
             "--margin" => a.margin = val.parse().unwrap(),
             "--out" => a.out = Some(val),
+            "--rot" => a.rot = val == "1",
             "--sizes" => a.sizes = Some(val.split(',').map(|s| s.parse().unwrap()).collect()),
             _ => panic!("unknown arg {k}"),
         }
@@ -184,7 +188,72 @@ fn run_vumps<T: Float>(args: &Args) {
     eprintln!("# total {:.1}s", t_all.elapsed().as_secs_f64());
 }
 
+/// CTMRG on the 45-degree rotated lattice (diagonal corners; `ctmrg_rot.rs`).
+fn run_rot<T: Float>(args: &Args) {
+    assert!(args.z == 1.0, "--rot 1 supports z = 1 only");
+    let bits_digits = if args.limbs == 0 { 15 } else { (64.0 * args.limbs as f64 * 0.30103) as usize };
+    let digits = if args.digits > 0 { args.digits } else { bits_digits.saturating_sub(8) };
+    let log10_tol = if args.tol_exp < 0.0 { args.tol_exp } else { -(digits as f64) - 3.0 };
+    eprintln!("# rotated CTMRG ; arithmetic {} ; print {digits} digits ; log10 tol {log10_tol} ; margin {}", T::name(), args.margin);
+    if let Some(g) = gpu::get() {
+        eprintln!("# GPU: {}", g.info);
+    }
+    let mut out: Option<std::fs::File> = args.out.as_ref().map(|p| std::fs::File::create(p).unwrap());
+    let header = "n,n0,n1,iters,secs,log10_dk,log10_last_kept,log10_first_dropped,agree_baxter,agree_chan,kappa";
+    println!("{header}");
+    if let Some(f) = out.as_mut() {
+        writeln!(f, "{header}").unwrap();
+    }
+    let mut st = match &args.resume {
+        Some(p) => {
+            let s = ctmrg_rot::RotState::<T>::load(p).expect("cannot read checkpoint");
+            eprintln!("# resumed from {p}: n0={} n1={}", s.n0(), s.n1());
+            s
+        }
+        None => ctmrg_rot::RotState::<T>::initial(),
+    };
+    let t_all = Instant::now();
+    for n in schedule(args) {
+        if n < st.n() {
+            continue;
+        }
+        let t0 = Instant::now();
+        let (s2, k, it, info, dk) = ctmrg_rot::converge(st, n, log10_tol, args.margin, args.max_iter);
+        st = s2;
+        let ks = k.to_dec(digits);
+        let last_kept = info.spectrum.get(n - 1).map(|x| x.0.log10_abs()).unwrap_or(f64::NAN);
+        let first_drop = info.spectrum.get(n).map(|x| x.0.log10_abs()).unwrap_or(f64::NAN);
+        let line = format!(
+            "{},{},{},{},{:.2},{:.2},{:.2},{:.2},{},{},{}",
+            n,
+            st.n0(),
+            st.n1(),
+            it,
+            t0.elapsed().as_secs_f64(),
+            dk,
+            last_kept,
+            first_drop,
+            agree(&ks, BAXTER),
+            agree(&ks, CHAN_EST),
+            ks
+        );
+        println!("{line}");
+        if let Some(f) = out.as_mut() {
+            writeln!(f, "{line}").unwrap();
+            f.flush().unwrap();
+        }
+        if let Some(p) = &args.checkpoint {
+            let bytes = st.save(p).expect("checkpoint write failed");
+            eprintln!("# checkpoint n={n} -> {p} ({:.1} MB)", bytes as f64 / 1e6);
+        }
+    }
+    eprintln!("# total {:.1}s", t_all.elapsed().as_secs_f64());
+}
+
 fn run<T: Float>(args: &Args) {
+    if args.rot {
+        return run_rot::<T>(args);
+    }
     if args.vumps {
         return run_vumps::<T>(args);
     }

@@ -287,7 +287,7 @@ impl<T: Float> State<T> {
 }
 
 /// Sum of a vector with the fused accumulator.
-fn sum<T: Float>(v: &[T]) -> T {
+pub(crate) fn sum<T: Float>(v: &[T]) -> T {
     let mut c = T::acc_new();
     for x in v {
         T::acc_add(&mut c, x);
@@ -296,7 +296,7 @@ fn sum<T: Float>(v: &[T]) -> T {
 }
 
 /// ||M||_F^2 for M = X X^T (m x m, X given by rows of length k), from the lower triangle.
-fn sym_gram_sq<T: Float>(m: usize, k: usize, x: &[T]) -> T {
+pub(crate) fn sym_gram_sq<T: Float>(m: usize, k: usize, x: &[T]) -> T {
     let mut g = Packed::<T>::zeros(m);
     let out = SyncPtr(g.d.as_mut_ptr());
     gemm_mat(m, m, k, x, k, x, k, false, true, |i, j, v| unsafe {
