@@ -81,6 +81,66 @@ different physics. A fully independent check at this precision would need a
 different contraction scheme (e.g. VUMPS on the row transfer matrix, or CTMRG
 on the 45°-rotated lattice). Both would cost the same order as this run.
 
+## 3b. κ to 175 decimals
+
+```
+κ = 1.5030480824 7533226432 2066329475 5536893857 8103861030 5062028101
+      7359338503 9692344038 0463299567 8567766101 9224727949 1496909103
+      8548158644 4696382127 4436896155 2406210405 2249543834 61229 …
+```
+
+(175 decimals, truncated; [KAPPA.txt](../KAPPA.txt). The next digits of
+κ(10000) are …61229|55537 31030 7793…, so digit 175 is 0.55 units of 10⁻¹⁷⁵
+away from either rounding boundary.)
+
+Run: resume from the n = 1674 checkpoint at 704-bit (`runs/l11.csv`, CPU,
+n = 2000, 2400; `runs/l11g.csv`, GPU, n = 2880 … 4980), then convert to
+768-bit and continue to n = 10 000 (`runs/l12.csv`, GPU). Wall time 0.8 h
+CPU + 0.7 h + 5.0 h GPU (RTX 5080, Ryzen 9 9900X). One iteration at
+n = 10 000 takes ~960 s; the 6.2 GB checkpoint is git-ignored.
+
+| n (n0, n1) | arithmetic | smallest kept a_n | κ(n) − κ(previous n) | 4 log10 a_prev | offset |
+|---|---|---|---|---|---|
+| 2880 (1710, 1170) | 704-bit | 10⁻³⁵·⁴⁹ | | | |
+| 3460 (2051, 1409) | 704-bit | 10⁻³⁶·⁹² | 5.5·10⁻¹⁴¹ | −141.96 | 1.70 |
+| 4150 (2462, 1688) | 704-bit | 10⁻³⁸·³⁷ | 1.2·10⁻¹⁴⁶ | −147.68 | 1.74 |
+| 4980 (2955, 2025) | 768-bit | 10⁻³⁹·⁸⁵ | 2.2·10⁻¹⁵² | −153.48 | 1.83 |
+| 5980 (3548, 2432) | 768-bit | 10⁻⁴¹·³⁷ | 3.0·10⁻¹⁵⁸ | −159.40 | 1.87 |
+| 7170 (4253, 2917) | 768-bit | 10⁻⁴²·⁸⁹ | 3.2·10⁻¹⁶⁴ | −165.48 | 1.98 |
+| 8300 (4924, 3376) | 768-bit | 10⁻⁴⁴·¹⁴ | 2.9·10⁻¹⁷⁰ | −171.56 | 2.02 |
+| 10000 (5935, 4065) | 768-bit | 10⁻⁴⁵·⁷⁶ | 3.2·10⁻¹⁷⁵ | −176.56 | 2.07 |
+
+How the 175 digits are supported:
+
+1. **Truncation.** κ(n) keeps increasing, and each step κ(n) − κ(n_prev)
+   follows 4 log10 a_{n_prev} + offset, with the offset drifting smoothly
+   (+1.70 → +2.07, about +0.05 per size). For n = 10 000 this predicts
+   κ − κ(10000) ≈ 10^(4·(−45.76) + 2.1) ≈ 10⁻¹⁸¹. Later sizes would add a
+   geometric tail about 10⁻⁵·⁵ smaller per step. Even an offset of +5 leaves
+   the error below 10⁻¹⁷⁸.
+2. **Fixed-point convergence.** The last iteration at each 768-bit size
+   changed κ by 10⁻¹⁶⁷·⁵ (n = 4980) down to 10⁻¹⁸⁸·⁴ (n = 10 000); see the
+   `log10_dk` column.
+3. **Precision.** Re-converging n = 4980 at 768-bit moved κ by 6.7·10⁻¹⁶⁷
+   relative to the 704-bit value. That is below the 704-bit run's own last
+   iteration step (1.3·10⁻¹⁶⁵), so it bounds the 704-bit roundoff at that n.
+   At 768-bit there is no higher-precision rerun of n = 10 000 (the GPU
+   kernels stop at 12 limbs). The roundoff is bounded indirectly: the
+   8300 → 10000 difference (3.2·10⁻¹⁷⁵) continues the offset trend to within
+   0.02 in log10, i.e. 5 %. Roundoff noise above ~10⁻¹⁷⁶ in either value would
+   break that. The earlier loss pattern (8 digits at n = 310, 22 at n = 1674)
+   is consistent with ≲ 50 of the 231 nominal digits lost at n = 10 000.
+4. **Code paths.** The GPU code (GEMM, tridiagonalisation, compact-WY
+   back-transform) reproduces the CPU code bit for bit on the GEMM tests. A
+   full GPU run gives κ(1040) identical to the original CPU run to all 146
+   printed digits. The new CPU code (fused accumulator, rational QL)
+   reproduces the old code to every printed digit at n = 304 and n = 1040.
+5. κ(8300) and κ(10000) agree to 174 decimals, and all earlier digits
+   (120-decimal value, Chan–Rechnitzer's 87, Baxter's 43) are unchanged.
+
+The caveats in §3 still apply: these are converged numerical digits from one
+method, not a rigorous enclosure.
+
 ## 4. Cost to go further (time and disk)
 
 Model, from `python -I scripts/analyze.py runs/l7_prod.csv runs/l8_ext_part1.csv runs/l8_ext.csv`:
@@ -100,6 +160,7 @@ Model, from `python -I scripts/analyze.py runs/l7_prod.csv runs/l8_ext_part1.csv
 | 135 | ~2500 | 9 (576) | ~1.5 h | 6 GB | 0.3 GB |
 | 150 | ~4000 | 10 (640) | ~7 h | 17 GB | 0.9 GB |
 | 175 | ~8600 | 11 (704) | ~3 days | 85 GB (over 32 GB) | 4.5 GB |
+| 175 (done, §3b) | 10 000 | 11 → 12 (768) | **6.5 h** with GPU offload, low-memory code | ~24 GB (estimate) | 6.2 GB |
 | 200 | ~17000 | 12 (768) | ~1 month | 370 GB | 20 GB |
 
 **Disk is never the bottleneck.** Keep two or three checkpoints plus CSV logs
@@ -110,6 +171,15 @@ Beyond that you need out-of-core panels or a cluster, and the GPU port
 wall. Every +25 digits costs roughly 10× in time and 5× in memory. That is the
 exp(√D) law of the CTM spectrum, not a property of the implementation.
 
+The table above models the original in-core code. Two later changes moved
+those walls, and §3b used them. First, packed symmetric storage, in-place
+tridiagonalisation without Q, and the fused accumulator cut RAM to roughly
+2 n² records. Second, the GPU offload cut an n = 4980 iteration to ~120 s
+(704-bit) and an n = 10 000 iteration to ~960 s (768-bit). Measured scaling
+near n = 10 000 is ~n^2.7 per iteration. On this setup 200 decimals
+(n ≈ 18 000, 832–896-bit) would take roughly 2 days, about 90 GB of RAM, and new GPU kernels
+for 13–14 limbs.
+
 ## 5. Not done yet / next steps
 
 * **PSLQ / integer-relation search.** No arbitrary-precision PSLQ is installed
@@ -118,7 +188,8 @@ exp(√D) law of the CTM spectrum, not a property of the implementation.
   d·log10 H ≲ 110, and so are combinations of standard constants (π, log 2,
   Γ(1/4), Catalan's G, …). Chan–Rechnitzer's ISC attempt at 88 digits found
   nothing.
-* **150 digits:** about 7 h on this CPU (`--limbs 10`, resume from
-  `runs/l8_n1674.ckpt`, grow to n ≈ 4100). Memory then nears the 32 GB limit.
+* **Done since:** 175 digits (§3b).
+* **Precision cross-check at n = 10 000:** a 832-bit rerun would need
+  L = 13 GPU kernels (register pressure) or a CPU run of days.
 * **OEIS A085850** could be updated with the Chan–Rechnitzer reference and
   these digits once independently confirmed.

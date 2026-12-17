@@ -5,12 +5,16 @@
 This repo is a Rust implementation of Baxter's corner-transfer-matrix method,
 in the CTMRG form of Nishino–Okunishi and Chan–Rechnitzer, in fixed-width
 multiprecision arithmetic. It extends κ from the 87 correct decimals in the
-literature to **120 decimals** (about an hour on a 12-core desktop), and
+literature to **175 decimals**. The first 120 take about an hour on a
+12-core CPU. The last stretch (to n = 10 000 at 704/768-bit) took about 6.5 h,
+with the multiprecision GEMMs, the Householder tridiagonalisation and the
+eigenvector back-transform offloaded to an RTX 5080 (CUDA). The repo also
 models the cost of going further:
 
 ```
 κ = 1.5030480824 7533226432 2066329475 5536893857 8103861030 5062028101
-      7359338503 9692344038 0463299567 8567766101 9224727949 1496909103 …
+      7359338503 9692344038 0463299567 8567766101 9224727949 1496909103
+      8548158644 4696382127 4436896155 2406210405 2249543834 61229 …
 ```
 
 These are well-converged numerical digits, not a rigorous enclosure; see
@@ -20,7 +24,7 @@ docs/RESULTS.md for the evidence.
   this work was Chan & Rechnitzer 2014 (89-decimal lower bound, estimate good
   to 87), not Baxter's 43.
 * **Results, convergence and cost model:** [docs/RESULTS.md](docs/RESULTS.md).
-* **GPU port design:** [docs/GPU_PLAN.md](docs/GPU_PLAN.md).
+* **GPU offload design:** [docs/GPU_PLAN.md](docs/GPU_PLAN.md).
 
 ## Build and run
 
@@ -33,6 +37,9 @@ cargo build --release
 # continue from a checkpoint at higher precision: 120 decimals, about 45 min more
 .\target\release\hsq --limbs 8 --resume runs\l7.ckpt --nstart 859 --nmax 1700 --grow 1.1 --tol -145 --bound 1 --bound-min 1400 --checkpoint runs\l8.ckpt --out runs\l8.csv
 python -I scripts\analyze.py runs\l7.csv runs\l8.csv
+# to 175 decimals on the GPU (build gpu\mpgemm.dll first with gpu\build.bat)
+.\target\release\hsq --gpu 1 --limbs 11 --resume runs\l8.ckpt --sizes 2000,2400,2880,3460,4150,4980 --tol -230 --checkpoint runs\l11.ckpt --out runs\l11.csv
+.\target\release\hsq --gpu 1 --limbs 12 --resume runs\l11.ckpt --sizes 4980,5980,7170,8300,10000 --tol -240 --checkpoint runs\l12.ckpt --out runs\l12.csv
 ```
 
 Options: `--limbs L` sets 64·L-bit mantissas (0 = f64). `--sizes a,b,c` or
@@ -41,8 +48,10 @@ Options: `--limbs L` sets 64·L-bit mantissas (0 = f64). `--sizes a,b,c` or
 how far below the expected truncation error each size is converged. `--bound 1`
 adds the Chan–Rechnitzer lower-bound estimator, `--bound-min` the smallest n
 for it. `--checkpoint`/`--resume` save and load state; resuming may change
-precision. `--eig ql` selects the original full-QL eigensolver (default
-`split`). Output is CSV, one row per size: κ, digits agreeing with Baxter and
+precision. `--gpu 1` offloads large GEMMs, the Householder
+tridiagonalisation and the eigenvector back-transform to `gpu\mpgemm.dll`
+(path overridable with `HSQ_GPU_DLL`). Without the DLL everything runs on the
+CPU; the GPU and CPU paths gave identical κ in the cross-checks. Output is CSV, one row per size: κ, digits agreeing with Baxter and
 with Chan–Rechnitzer, the smallest kept and largest dropped CTM eigenvalue,
 lower bound, and density. Stderr shows the time split per phase.
 
@@ -50,10 +59,11 @@ lower bound, and density. Stderr shows the time split per phase.
 
 | file | contents |
 |---|---|
-| `src/mpf.rs` | `MpF<L>`: sign, i64 exponent, L×64-bit limbs; truncating add/mul (short product), Newton div/sqrt, decimal I/O |
-| `src/linalg.rs` | dense matrices, rayon matmul, symmetric eigensolvers: Householder tred2 + implicit QL (full vectors), and a split version (QL eigenvalues + inverse-iteration vectors for the kept states + one GEMM back-transform) |
+| `src/mpf.rs` | `MpF<L>`: sign, i32 exponent, L×64-bit limbs; truncating add/mul (short product), Newton div/sqrt, decimal I/O; `MpAcc<L>` fused fixed-point dot-product accumulator |
+| `src/linalg.rs` | tiled rayon GEMMs (GPU dispatch for large ones), packed symmetric storage, in-place Householder tridiagonalisation (CPU or GPU), rational QL eigenvalues, inverse-iteration vectors for the kept states, compact-WY back-transform |
+| `src/gpu.rs`, `gpu/mpgemm.cu` | run-time-loaded CUDA kernels: multiprecision GEMM, tridiagonalisation matvec and rank-2 update (build with `gpu/build.bat`) |
 | `src/ctmrg.rs` | hard-square CTMRG step (expand, diagonalise, keep the n largest across both sectors, project), eq. (24) κ estimator, density, checkpoints |
 | `src/bound.rs` | Chan–Rechnitzer variational bound κ ≥ η/ξ by power iteration from the CTM fixed point |
 | `scripts/analyze.py` | convergence fits, error law, time/RAM/disk projections |
 | `runs/` | CSV and logs of the runs quoted in RESULTS.md (checkpoints are git-ignored) |
-| `KAPPA.txt` | κ to 120 decimals |
+| `KAPPA.txt` | κ to 175 decimals |

@@ -1,8 +1,11 @@
 # GPU (CUDA) port: design and expected gain
 
-Status: **design only, not implemented or benchmarked.** While this work ran,
-the RTX 5080 was at 97–99 % utilisation from another job (`mixlab.exe`), so
-GPU timings would have been meaningless.
+Status: **implemented** (`gpu/mpgemm.cu`, `src/gpu.rs`) and used for the
+175-decimal run (docs/RESULTS.md §3b). What was built: multiprecision GEMM
+(32-bit limbs, per-thread fixed-point accumulators, ~5·10⁹ terms/s at 768-bit
+vs ~3·10⁸ on 12 CPU cores), Householder tridiagonalisation with the packed
+matrix resident on the device, and a compact-WY eigenvector back-transform.
+Eigenvalues (rational QL) stay on the CPU. The original design notes follow.
 
 ## Where the time goes
 

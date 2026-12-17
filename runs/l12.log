@@ -1,0 +1,155 @@
+# arithmetic MpF<12> (768 bits, ~231 digits) ; z = 1 ; print 223 digits ; log10 tol -240 ; margin -3
+# GPU: NVIDIA GeForce RTX 5080, sm_120, 15.7/17.1 GB free
+# converting checkpoint from MpF<11> (704 bits, ~211 digits) to MpF<12> (768 bits, ~231 digits)
+# resumed from runs/l11_n4980.ckpt: n0=2955 n1=2025
+#   eig n=2955: tridiag 6.94s ql 11.72s
+#   eig n=4980: tridiag 24.30s ql 31.53s
+#   vectors n=2955 k=2025: 7.33s
+#   vectors n=4980 k=2955: 23.53s
+#   eig n=2955: tridiag 6.94s ql 11.79s
+#   eig n=4980: tridiag 24.12s ql 32.00s
+#   vectors n=2955 k=2025: 7.36s
+#   vectors n=4980 k=2955: 23.47s
+# n=4980 it=2 time split: expand 16.84s eigen 211.04s project 48.68s kappa 21.46s
+# checkpoint n=4980 -> runs/l12.ckpt (1545.7 MB)
+#   eig n=2955: tridiag 6.95s ql 11.65s
+#   eig n=4980: tridiag 24.10s ql 31.67s
+#   vectors n=2955 k=2432: 8.84s
+#   vectors n=4980 k=3548: 27.59s
+#   eig n=3548: tridiag 10.56s ql 16.66s
+#   eig n=5980: tridiag 39.28s ql 45.62s
+#   vectors n=3548 k=2432: 11.43s
+#   vectors n=5980 k=3548: 37.56s
+#   eig n=3548: tridiag 10.58s ql 16.63s
+#   eig n=5980: tridiag 39.18s ql 45.84s
+#   vectors n=3548 k=2432: 11.55s
+#   vectors n=5980 k=3548: 37.41s
+#   eig n=3548: tridiag 10.55s ql 16.83s
+#   eig n=5980: tridiag 39.38s ql 46.06s
+#   vectors n=3548 k=2432: 11.54s
+#   vectors n=5980 k=3548: 37.50s
+#   eig n=3548: tridiag 10.59s ql 16.53s
+#   eig n=5980: tridiag 39.39s ql 45.40s
+#   vectors n=3548 k=2432: 11.43s
+#   vectors n=5980 k=3548: 37.51s
+#   eig n=3548: tridiag 10.58s ql 16.75s
+#   eig n=5980: tridiag 39.44s ql 45.64s
+#   vectors n=3548 k=2432: 11.65s
+#   vectors n=5980 k=3548: 37.70s
+#   eig n=3548: tridiag 10.54s ql 16.62s
+#   eig n=5980: tridiag 39.35s ql 45.55s
+#   vectors n=3548 k=2432: 11.39s
+#   vectors n=5980 k=3548: 37.42s
+#   eig n=3548: tridiag 10.58s ql 16.56s
+#   eig n=5980: tridiag 39.33s ql 45.75s
+#   vectors n=3548 k=2432: 11.47s
+#   vectors n=5980 k=3548: 37.88s
+# n=5980 it=8 time split: expand 107.88s eigen 1240.04s project 323.36s kappa 103.13s
+# checkpoint n=5980 -> runs/l12.ckpt (2228.4 MB)
+#   eig n=3548: tridiag 10.57s ql 16.87s
+#   eig n=5980: tridiag 39.22s ql 45.95s
+#   vectors n=3548 k=2917: 13.55s
+#   vectors n=5980 k=4253: 44.96s
+#   eig n=4253: tridiag 16.58s ql 32.78s
+#   eig n=7170: tridiag 66.04s ql 90.39s
+#   vectors n=4253 k=2917: 18.59s
+#   vectors n=7170 k=4253: 62.60s
+#   eig n=4253: tridiag 16.41s ql 31.42s
+#   eig n=7170: tridiag 65.51s ql 87.09s
+#   vectors n=4253 k=2917: 18.36s
+#   vectors n=7170 k=4253: 62.19s
+#   eig n=4253: tridiag 16.44s ql 31.27s
+#   eig n=7170: tridiag 65.75s ql 90.71s
+#   vectors n=4253 k=2917: 18.29s
+#   vectors n=7170 k=4253: 61.86s
+#   eig n=4253: tridiag 16.60s ql 32.77s
+#   eig n=7170: tridiag 65.85s ql 90.27s
+#   vectors n=4253 k=2917: 18.34s
+#   vectors n=7170 k=4253: 62.19s
+#   eig n=4253: tridiag 16.62s ql 32.76s
+#   eig n=7170: tridiag 65.60s ql 85.29s
+#   vectors n=4253 k=2917: 18.29s
+#   vectors n=7170 k=4253: 61.85s
+#   eig n=4253: tridiag 16.38s ql 31.80s
+#   eig n=7170: tridiag 65.41s ql 86.89s
+#   vectors n=4253 k=2917: 18.04s
+#   vectors n=7170 k=4253: 61.71s
+#   eig n=4253: tridiag 16.41s ql 31.15s
+#   eig n=7170: tridiag 65.42s ql 86.03s
+#   vectors n=4253 k=2917: 18.05s
+#   vectors n=7170 k=4253: 61.79s
+#   eig n=4253: tridiag 16.42s ql 31.72s
+#   eig n=7170: tridiag 65.39s ql 85.76s
+#   vectors n=4253 k=2917: 18.11s
+#   vectors n=7170 k=4253: 61.70s
+# n=7170 it=9 time split: expand 207.09s eigen 2428.10s project 629.45s kappa 193.82s
+# checkpoint n=7170 -> runs/l12.ckpt (3202.6 MB)
+#   eig n=4253: tridiag 16.40s ql 31.93s
+#   eig n=7170: tridiag 65.34s ql 85.95s
+#   vectors n=4253 k=3376: 20.68s
+#   vectors n=7170 k=4924: 70.71s
+#   eig n=4924: tridiag 23.68s ql 41.20s
+#   eig n=8300: tridiag 98.36s ql 115.99s
+#   vectors n=4924 k=3376: 26.68s
+#   vectors n=8300 k=4924: 90.95s
+#   eig n=4924: tridiag 23.97s ql 43.12s
+#   eig n=8300: tridiag 98.99s ql 106.42s
+#   vectors n=4924 k=3376: 27.28s
+#   vectors n=8300 k=4924: 89.73s
+#   eig n=4924: tridiag 23.81s ql 43.52s
+#   eig n=8300: tridiag 98.76s ql 117.77s
+#   vectors n=4924 k=3376: 27.04s
+#   vectors n=8300 k=4924: 90.21s
+#   eig n=4924: tridiag 23.44s ql 32.05s
+#   eig n=8300: tridiag 97.33s ql 86.77s
+#   vectors n=4924 k=3376: 26.22s
+#   vectors n=8300 k=4924: 89.64s
+#   eig n=4924: tridiag 23.49s ql 33.06s
+#   eig n=8300: tridiag 97.45s ql 88.43s
+#   vectors n=4924 k=3376: 26.20s
+#   vectors n=8300 k=4924: 89.62s
+#   eig n=4924: tridiag 23.48s ql 31.67s
+#   eig n=8300: tridiag 97.46s ql 103.23s
+#   vectors n=4924 k=3376: 26.93s
+#   vectors n=8300 k=4924: 90.56s
+# n=8300 it=7 time split: expand 241.91s eigen 2565.63s project 742.22s kappa 232.63s
+# checkpoint n=8300 -> runs/l12.ckpt (4292.1 MB)
+#   eig n=4924: tridiag 23.80s ql 42.17s
+#   eig n=8300: tridiag 98.89s ql 118.54s
+#   vectors n=4924 k=4066: 32.33s
+#   vectors n=8300 k=5934: 110.18s
+#   eig n=5934: tridiag 38.79s ql 62.48s
+#   eig n=10000: tridiag 165.28s ql 171.59s
+#   vectors n=5934 k=4064: 43.83s
+#   vectors n=10000 k=5936: 153.67s
+#   eig n=5936: tridiag 38.88s ql 62.51s
+#   eig n=10000: tridiag 165.14s ql 171.84s
+#   vectors n=5936 k=4065: 45.32s
+#   vectors n=10000 k=5935: 183.24s
+#   eig n=5935: tridiag 38.80s ql 63.12s
+#   eig n=10000: tridiag 165.13s ql 172.02s
+#   vectors n=5935 k=4065: 43.75s
+#   vectors n=10000 k=5935: 152.95s
+#   eig n=5935: tridiag 38.89s ql 62.61s
+#   eig n=10000: tridiag 165.80s ql 171.98s
+#   vectors n=5935 k=4065: 43.71s
+#   vectors n=10000 k=5935: 152.48s
+#   eig n=5935: tridiag 38.89s ql 62.94s
+#   eig n=10000: tridiag 164.78s ql 173.14s
+#   vectors n=5935 k=4065: 44.16s
+#   vectors n=10000 k=5935: 153.44s
+#   eig n=5935: tridiag 38.88s ql 62.60s
+#   eig n=10000: tridiag 165.16s ql 171.87s
+#   vectors n=5935 k=4065: 42.88s
+#   vectors n=10000 k=5935: 151.92s
+#   eig n=5935: tridiag 38.81s ql 62.75s
+#   eig n=10000: tridiag 167.01s ql 171.73s
+#   vectors n=5935 k=4065: 44.01s
+#   vectors n=10000 k=5935: 153.53s
+#   eig n=5935: tridiag 38.88s ql 62.60s
+#   eig n=10000: tridiag 165.08s ql 172.08s
+#   vectors n=5935 k=4065: 43.74s
+#   vectors n=10000 k=5935: 151.98s
+# n=10000 it=9 time split: expand 537.64s eigen 5542.83s project 2054.89s kappa 498.71s
+# checkpoint n=10000 -> runs/l12.ckpt (6232.8 MB)
+# total 17953.7s
