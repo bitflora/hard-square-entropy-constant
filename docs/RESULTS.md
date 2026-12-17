@@ -77,9 +77,11 @@ code does not do: it truncates and uses Rayleigh quotients. Both of our
 estimators come from the same CTM ansatz, so they share the truncation error.
 That error is controlled by the smooth, monotone convergence in n and by
 agreement with Chan–Rechnitzer's separate code, not by a method with
-different physics. A fully independent check at this precision would need a
-different contraction scheme (e.g. VUMPS on the row transfer matrix, or CTMRG
-on the 45°-rotated lattice). Both would cost the same order as this run.
+different physics. VUMPS on the row transfer matrix was tried as a second
+method (§3c). It turns out to converge to the *same* fixed point as CTMRG at
+every n, so it checks the code and the n ≤ 1674 values but not the
+truncation error. A check with a different truncation would need a different
+ansatz, for example CTMRG on the 45°-rotated lattice.
 
 ## 3b. κ to 175 decimals
 
@@ -141,6 +143,107 @@ How the 175 digits are supported:
 The caveats in §3 still apply: these are converged numerical digits from one
 method, not a rigorous enclosure.
 
+## 3c. VUMPS cross-check (row transfer matrix)
+
+`--vumps 1` (`src/vumps.rs`) computes κ a second way. It finds the leading
+eigenvector of the symmetric row transfer matrix T = D V D as a variational
+uniform MPS (VUMPS: Zauner-Stauber et al. 2018, Fishman et al. 2018). Bond
+dimension χ takes the role of n. The MPS is written in the same spin-sector
+(IRF) form as the CTM: the row is cut through a site, the bond carries that
+site's spin, and a step matrix A has a zero (1,1) block. Reflection symmetry
+gives A_R = A_Lᵀ, so AC is symmetric and the right environment equals the left
+one. Each iteration does the following:
+
+* L ← dominant eigenvector of L ↦ mask(A_Lᵀ L A_L), the T channel (restarted
+  Arnoldi; non-symmetric);
+* AC ← dominant eigenvector of X ↦ mask(L X L), C ← dominant eigenvector of
+  Y ↦ blockdiag(L Y L) (Lanczos);
+* C is diagonalised blockwise, and A_L = polar(AC) per column sector (the
+  standard U_AC U_Cᵀ choice; the polar factor comes from an eigendecomposition
+  of ACᵀAC);
+* κ(χ) = λ_AC / λ_C.
+
+The bond grows with the dominant two-site residual projected off A_L, and the
+sectors compete by eigenvalue. Each size is converged until |Δκ| < c_min² ·
+10⁻³, where c_min/c_max is the smallest kept Schmidt value. This is the same
+"3 digits below the truncation error" rule CTMRG uses, since c_min² ≈ a_n⁴.
+
+The code shares the `MpF` arithmetic, the GEMM kernels (CPU and GPU) and the
+small dense eigensolver with CTMRG. It does not share the expansion,
+projection or eigensolver steps of `ctmrg.rs`, or the eq. (24) estimator.
+`scripts/vumps_proto.py` is an f64 numpy prototype of the same equations.
+
+Three implementation details mattered:
+
+* **A_L = polar(AC), not polar(AC C⁻¹).** The second form diverges because it
+  amplifies tail errors by 1/c_min, even at 256-bit.
+* **Inner tolerances.** The AC and C solves must resolve c_min, so their
+  tolerance is below log10 c_min − 6. They need not be tighter than about the
+  current gauge error ε_L = ‖AC − A_L C‖ divided by 10³ (3.4× fewer products,
+  same κ). The T-channel residual is dominated by tail entries that barely
+  affect κ, so it is solved 12 digits looser. A 16-digit loosening moved κ by
+  about 10⁻²⁰ relative to the truncation error.
+* **Slow modes.** At a few sizes the outer iteration has a slow mode (about
+  0.15 digits per iteration). With the production margin these sizes still
+  stop after 6–11 iterations.
+
+### Same fixed point as CTMRG
+
+Run tightly converged at 384-bit (`runs/vumps_l6_cmp.csv` against
+`runs/ctm_l6_tight.csv`, both with margin −40), VUMPS κ(χ) and CTMRG κ(n)
+agree at every n ≤ 33 to 10⁻⁵⁰ … 10⁻⁷⁸. That is the convergence floor of the
+runs, 28 to 43 digits below the truncation error. Both runs also choose the
+same sector split (n0, n1) at every size. Larger sizes in that run did not
+reach the tight target within 40 VUMPS iterations; their differences match
+VUMPS's last-iteration change. So the two algorithms solve the same
+stationarity equations, as expected: Baxter's variational CTM equations and
+the variational-MPS equations for T have the same fixed point (cf. Fishman et
+al. 2018). VUMPS therefore cross-checks the implementation, not the CTM
+ansatz.
+
+### Production run to n = 1674
+
+512-bit, GPU GEMMs, on the exact CTMRG size schedule of `l7_prod`,
+`l8_ext_part1` and `l8_ext` (73 sizes, n = 3 … 1674). The run took 73 min in
+total and 22 min at n = 1674 (11 iterations of ~120 s). The same schedule
+took CTMRG 42 min on the CPU alone (85 s per iteration at n = 1674). Output is
+in `runs/vumps_l8.csv` and `.log`.
+
+| n (n0, n1) | log10 \|κ_V − κ_C\| | log10 (κ − κ_V) |
+|---|---|---|
+| 422 (249, 173) | −92.3 | −87.3 |
+| 781 (463, 318) | −107.2 | −102.9 |
+| 1040 (617, 423) | −114.6 | −110.7 |
+| 1258 (745, 513) | −120.1 | −116.0 |
+| 1522 (902, 620) | −125.8 | −121.4 |
+| 1674 (993, 681) | −127.9 | −124.1 |
+
+(κ is the 175-decimal value in KAPPA.txt.)
+
+* The sector split matches CTMRG at all 73 sizes.
+* |κ_V − κ_C| sits 4–5 digits below the truncation error at every size.
+  That is what two runs each converged 3 digits below it should give. For
+  n ≥ 100 the VUMPS value is the lower of the two at every size (35 of 35),
+  consistent with both approaching the fixed point from below and stopping
+  early.
+* κ_V(n) increases monotonically and lies below the 175-decimal κ at every n.
+* κ_V(1674) agrees with KAPPA.txt to **124 decimals** (κ − κ_V = 8.3·10⁻¹²⁵)
+  and with CTMRG's κ(1674) to 1.3·10⁻¹²⁸.
+
+**What this confirms.** At 512 bits, through n = 1674, the CTMRG code
+computes the variational fixed point correctly: projection, eigensolvers,
+the eq. (24) estimator and the GPU paths. An implementation with different
+equations and eigensolvers reproduces the 120-decimal value of §3. That value
+agrees with the 175-decimal one to 124 decimals.
+
+**What it does not.** It says nothing new about the n → ∞ truncation error,
+because both methods use the same ansatz at each n. Decimals 125–175 rest
+on the CTMRG run of §3b alone. Repeating that with VUMPS would need χ ≈ 10 000
+at 768-bit. Each dense χ × χ matrix is then about 11 GB. VUMPS holds A_L, AC
+and L plus 7 Krylov vectors, far beyond 32 GB of RAM unless it is restructured
+(packed symmetric storage, fewer Krylov vectors). On per-iteration cost it
+would be roughly 1.5–3× the 5 h GPU CTMRG run.
+
 ## 4. Cost to go further (time and disk)
 
 Model, from `python -I scripts/analyze.py runs/l7_prod.csv runs/l8_ext_part1.csv runs/l8_ext.csv`:
@@ -188,7 +291,11 @@ for 13–14 limbs.
   d·log10 H ≲ 110, and so are combinations of standard constants (π, log 2,
   Γ(1/4), Catalan's G, …). Chan–Rechnitzer's ISC attempt at 88 digits found
   nothing.
-* **Done since:** 175 digits (§3b).
+* **Done since:** 175 digits (§3b); VUMPS cross-check to n = 1674 (§3c).
+* **Check with a different truncation:** CTMRG on the 45°-rotated lattice
+  (diagonal-to-diagonal transfer matrix) truncates a different object, so its
+  κ(n) sequence would converge to κ along a different path. VUMPS does not do
+  this (§3c).
 * **Precision cross-check at n = 10 000:** a 832-bit rerun would need
   L = 13 GPU kernels (register pressure) or a CPU run of days.
 * **OEIS A085850** could be updated with the Chan–Rechnitzer reference and

@@ -1,0 +1,37 @@
+# arithmetic MpF<6> (384 bits, ~115 digits) ; z = 1 ; print 107 digits ; log10 tol -105 ; margin -40
+# n=3 it=47 time split: expand 0.00s eigen 0.01s project 0.00s kappa 0.00s
+# n=4 it=38 time split: expand 0.00s eigen 0.01s project 0.00s kappa 0.00s
+# n=5 it=41 time split: expand 0.00s eigen 0.01s project 0.00s kappa 0.00s
+# n=6 it=35 time split: expand 0.00s eigen 0.02s project 0.00s kappa 0.00s
+# n=7 it=37 time split: expand 0.00s eigen 0.02s project 0.00s kappa 0.00s
+# n=8 it=36 time split: expand 0.00s eigen 0.03s project 0.00s kappa 0.01s
+# n=9 it=31 time split: expand 0.00s eigen 0.03s project 0.00s kappa 0.00s
+# n=10 it=35 time split: expand 0.00s eigen 0.04s project 0.00s kappa 0.01s
+# n=11 it=31 time split: expand 0.00s eigen 0.04s project 0.00s kappa 0.01s
+# n=12 it=32 time split: expand 0.00s eigen 0.04s project 0.01s kappa 0.01s
+# n=13 it=32 time split: expand 0.00s eigen 0.05s project 0.01s kappa 0.01s
+# n=14 it=34 time split: expand 0.00s eigen 0.06s project 0.01s kappa 0.01s
+# n=15 it=32 time split: expand 0.00s eigen 0.07s project 0.01s kappa 0.01s
+# n=16 it=31 time split: expand 0.01s eigen 0.07s project 0.01s kappa 0.01s
+# n=17 it=33 time split: expand 0.01s eigen 0.08s project 0.01s kappa 0.01s
+# n=18 it=33 time split: expand 0.01s eigen 0.09s project 0.01s kappa 0.01s
+# n=19 it=33 time split: expand 0.01s eigen 0.10s project 0.02s kappa 0.01s
+# n=21 it=32 time split: expand 0.01s eigen 0.11s project 0.02s kappa 0.01s
+# n=23 it=33 time split: expand 0.01s eigen 0.14s project 0.02s kappa 0.01s
+# n=25 it=33 time split: expand 0.01s eigen 0.15s project 0.03s kappa 0.01s
+# n=27 it=33 time split: expand 0.02s eigen 0.17s project 0.03s kappa 0.01s
+# n=29 it=32 time split: expand 0.02s eigen 0.18s project 0.04s kappa 0.02s
+# n=31 it=34 time split: expand 0.02s eigen 0.22s project 0.05s kappa 0.02s
+# n=33 it=32 time split: expand 0.02s eigen 0.22s project 0.04s kappa 0.02s
+# n=36 it=32 time split: expand 0.02s eigen 0.25s project 0.05s kappa 0.02s
+# n=39 it=34 time split: expand 0.03s eigen 0.29s project 0.06s kappa 0.03s
+# n=42 it=33 time split: expand 0.03s eigen 0.32s project 0.07s kappa 0.03s
+# n=45 it=33 time split: expand 0.04s eigen 0.35s project 0.08s kappa 0.03s
+# n=49 it=37 time split: expand 0.05s eigen 0.46s project 0.10s kappa 0.04s
+# n=53 it=33 time split: expand 0.05s eigen 0.48s project 0.11s kappa 0.05s
+# n=57 it=32 time split: expand 0.06s eigen 0.57s project 0.13s kappa 0.05s
+# n=62 it=43 time split: expand 0.08s eigen 0.81s project 0.19s kappa 0.08s
+# n=67 it=34 time split: expand 0.08s eigen 0.74s project 0.17s kappa 0.07s
+# n=72 it=32 time split: expand 0.08s eigen 0.80s project 0.18s kappa 0.07s
+# n=78 it=36 time split: expand 0.12s eigen 0.98s project 0.25s kappa 0.10s
+# total 11.3s

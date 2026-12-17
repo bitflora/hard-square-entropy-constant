@@ -1,0 +1,838 @@
+# VUMPS ; arithmetic MpF<8> (512 bits, ~154 digits) ; print 146 digits ; log10 tol -145 ; margin -3 ; kdim 6
+# GPU: NVIDIA GeForce RTX 5080, sm_120, 15.7/17.1 GB free
+#     mv T 5 AC 5 C 4; lamL/kappa-1 = -1.82
+#   it 1: log10 dk 0.00 target -4.05 inner -8.0 eps -2.26 res [-308.8 -320.9 -315.4] 0.0s
+#     mv T 5 AC 5 C 4; lamL/kappa-1 = -3.93
+#   it 2: log10 dk -3.37 target -13.71 inner -8.0 eps -3.22 res [-315.7 -313.0 -311.6] 0.0s
+#     mv T 5 AC 5 C 4; lamL/kappa-1 = -6.25
+#   it 3: log10 dk -5.62 target -7.01 inner -8.0 eps -4.62 res [-314.1 -314.8 -314.4] 0.0s
+#     mv T 5 AC 5 C 4; lamL/kappa-1 = -9.12
+#   it 4: log10 dk -8.43 target -6.88 inner -8.0 eps -6.11 res [-315.1 -317.1 -315.8] 0.0s
+#     mv T 5 AC 5 C 4; lamL/kappa-1 = -12.09
+#   it 5: log10 dk -11.36 target -6.88 inner -8.0 eps -7.60 res [-316.3 -318.6 -317.0] 0.0s
+# checkpoint chi=3 -> runs/vumps_l8.ckpt (0.0 MB)
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -7.28
+#   it 1: log10 dk 0.00 target -145.00 inner -8.0 eps -5.16 res [-164.4 -10.1 -317.0] 0.0s
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -10.09
+#   it 2: log10 dk -9.23 target -10.18 inner -8.2 eps -6.58 res [-11.2 -11.5 -319.4] 0.0s
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -11.74
+#   it 3: log10 dk -11.90 target -10.15 inner -9.6 eps -7.95 res [-11.3 -12.1 -320.0] 0.0s
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -13.91
+#   it 4: log10 dk -14.62 target -10.14 inner -9.6 eps -9.31 res [-13.4 -13.4 -320.9] 0.0s
+# checkpoint chi=4 -> runs/vumps_l8.ckpt (0.0 MB)
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -8.64
+#   it 1: log10 dk 0.00 target -145.00 inner -8.0 eps -5.54 res [-13.1 -10.1 -10.3] 0.0s
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -10.03
+#   it 2: log10 dk -10.21 target -11.55 inner -8.5 eps -6.98 res [-8.7 -10.3 -10.1] 0.0s
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -12.18
+#   it 3: log10 dk -12.89 target -11.44 inner -10.0 eps -8.39 res [-10.4 -11.8 -11.6] 0.0s
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -13.85
+#   it 4: log10 dk -15.52 target -11.44 inner -10.2 eps -9.75 res [-12.3 -13.8 -14.1] 0.0s
+# checkpoint chi=5 -> runs/vumps_l8.ckpt (0.0 MB)
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -12.17
+#   it 1: log10 dk 0.00 target -145.00 inner -8.0 eps -7.81 res [-12.9 -12.2 -12.5] 0.0s
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -12.56
+#   it 2: log10 dk -14.40 target -15.07 inner -10.8 eps -9.23 res [-11.1 -12.9 -12.7] 0.0s
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -13.48
+#   it 3: log10 dk -16.94 target -15.05 inner -12.0 eps -10.56 res [-12.4 -14.1 -14.0] 0.0s
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -14.80
+#   it 4: log10 dk -19.55 target -15.04 inner -12.0 eps -11.87 res [-13.7 -15.3 -15.3] 0.0s
+# checkpoint chi=6 -> runs/vumps_l8.ckpt (0.0 MB)
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -12.72
+#   it 1: log10 dk 0.00 target -145.00 inner -8.0 eps -7.69 res [-13.7 -12.2 -12.6] 0.0s
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -10.65
+#   it 2: log10 dk -14.38 target -15.61 inner -10.7 eps -9.00 res [-9.7 -12.4 -12.4] 0.0s
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -10.92
+#   it 3: log10 dk -16.20 target -15.54 inner -12.0 eps -9.99 res [-10.2 -13.6 -13.7] 0.0s
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -11.71
+#   it 4: log10 dk -17.74 target -15.53 inner -12.3 eps -10.82 res [-11.0 -14.4 -14.6] 0.0s
+# checkpoint chi=7 -> runs/vumps_l8.ckpt (0.0 MB)
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -12.08
+#   it 1: log10 dk 0.00 target -145.00 inner -8.0 eps -9.13 res [-11.2 -13.3 -13.5] 0.0s
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -11.02
+#   it 2: log10 dk -17.25 target -17.35 inner -12.1 eps -10.73 res [-10.1 -13.8 -13.8] 0.0s
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -13.11
+#   it 3: log10 dk -20.16 target -17.34 inner -13.2 eps -12.14 res [-11.9 -15.4 -15.4] 0.0s
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -13.74
+#   it 4: log10 dk -22.78 target -17.34 inner -13.2 eps -13.50 res [-12.9 -16.8 -16.8] 0.0s
+# checkpoint chi=8 -> runs/vumps_l8.ckpt (0.0 MB)
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -14.51
+#   it 1: log10 dk 0.00 target -145.00 inner -8.0 eps -10.12 res [-13.5 -14.3 -14.6] 0.0s
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -11.56
+#   it 2: log10 dk -18.91 target -19.52 inner -13.1 eps -11.55 res [-10.4 -15.1 -15.1] 0.0s
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -12.73
+#   it 3: log10 dk -21.19 target -19.50 inner -14.2 eps -12.78 res [-11.9 -16.0 -16.2] 0.0s
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -13.80
+#   it 4: log10 dk -23.37 target -19.50 inner -14.2 eps -13.92 res [-12.9 -17.2 -17.4] 0.0s
+# checkpoint chi=9 -> runs/vumps_l8.ckpt (0.0 MB)
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -14.28
+#   it 1: log10 dk 0.00 target -145.00 inner -8.0 eps -9.85 res [-13.1 -14.3 -14.4] 0.0s
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -9.98
+#   it 2: log10 dk -18.75 target -19.99 inner -12.8 eps -11.28 res [-9.2 -14.6 -14.5] 0.0s
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -10.94
+#   it 3: log10 dk -21.10 target -19.91 inner -14.3 eps -12.53 res [-10.2 -16.0 -16.0] 0.0s
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -12.04
+#   it 4: log10 dk -23.20 target -19.91 inner -14.5 eps -13.65 res [-11.3 -17.2 -17.2] 0.0s
+# checkpoint chi=10 -> runs/vumps_l8.ckpt (0.0 MB)
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -12.70
+#   it 1: log10 dk 0.00 target -145.00 inner -8.0 eps -11.88 res [-11.7 -16.0 -16.3] 0.0s
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -11.78
+#   it 2: log10 dk -22.60 target -22.52 inner -14.9 eps -13.49 res [-10.6 -16.6 -16.6] 0.0s
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -13.19
+#   it 3: log10 dk -25.35 target -22.51 inner -15.8 eps -14.97 res [-12.1 -18.2 -18.2] 0.0s
+# checkpoint chi=11 -> runs/vumps_l8.ckpt (0.0 MB)
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -13.31
+#   it 1: log10 dk 0.00 target -145.00 inner -8.0 eps -12.25 res [-12.5 -16.3 -16.5] 0.0s
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -11.79
+#   it 2: log10 dk -23.19 target -22.87 inner -15.3 eps -13.75 res [-10.6 -16.9 -16.9] 0.0s
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -13.13
+#   it 3: log10 dk -25.00 target -22.86 inner -15.9 eps -14.74 res [-11.4 -18.1 -18.3] 0.0s
+# checkpoint chi=12 -> runs/vumps_l8.ckpt (0.0 MB)
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -13.11
+#   it 1: log10 dk 0.00 target -145.00 inner -8.0 eps -12.49 res [-11.7 -16.6 -17.0] 0.0s
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -11.42
+#   it 2: log10 dk -23.57 target -24.00 inner -15.5 eps -13.89 res [-10.5 -17.1 -17.2] 0.0s
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -12.22
+#   it 3: log10 dk -25.43 target -23.99 inner -16.5 eps -14.92 res [-11.1 -18.2 -18.5] 0.0s
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -12.99
+#   it 4: log10 dk -27.01 target -23.99 inner -16.5 eps -15.76 res [-11.8 -19.1 -19.4] 0.0s
+# checkpoint chi=13 -> runs/vumps_l8.ckpt (0.0 MB)
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -14.15
+#   it 1: log10 dk 0.00 target -145.00 inner -8.0 eps -12.04 res [-12.2 -16.4 -16.6] 0.0s
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -10.09
+#   it 2: log10 dk -23.08 target -24.26 inner -15.0 eps -13.43 res [-9.3 -17.4 -17.3] 0.0s
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -10.84
+#   it 3: log10 dk -25.09 target -24.19 inner -16.4 eps -14.51 res [-10.0 -18.2 -18.3] 0.0s
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -11.63
+#   it 4: log10 dk -26.66 target -24.19 inner -16.6 eps -15.38 res [-10.7 -19.0 -19.2] 0.0s
+# checkpoint chi=14 -> runs/vumps_l8.ckpt (0.0 MB)
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -12.65
+#   it 1: log10 dk 0.00 target -145.00 inner -8.0 eps -13.66 res [-11.1 -17.9 -18.1] 0.0s
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -11.38
+#   it 2: log10 dk -26.28 target -25.84 inner -16.7 eps -15.35 res [-10.3 -18.7 -18.7] 0.0s
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -12.52
+#   it 3: log10 dk -29.12 target -25.83 inner -17.4 eps -16.65 res [-11.5 -20.2 -20.2] 0.0s
+# checkpoint chi=15 -> runs/vumps_l8.ckpt (0.1 MB)
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -13.29
+#   it 1: log10 dk 0.00 target -145.00 inner -8.0 eps -14.38 res [-12.3 -18.5 -18.8] 0.0s
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -11.62
+#   it 2: log10 dk -27.46 target -27.25 inner -17.4 eps -16.00 res [-10.5 -19.6 -19.6] 0.0s
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -12.42
+#   it 3: log10 dk -29.66 target -27.24 inner -18.1 eps -17.44 res [-11.4 -20.9 -20.9] 0.0s
+# checkpoint chi=16 -> runs/vumps_l8.ckpt (0.1 MB)
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -13.07
+#   it 1: log10 dk 0.00 target -145.00 inner -8.0 eps -14.30 res [-12.1 -18.3 -18.6] 0.0s
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -11.31
+#   it 2: log10 dk -27.18 target -27.66 inner -17.3 eps -15.69 res [-9.9 -19.4 -19.5] 0.0s
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -12.26
+#   it 3: log10 dk -28.66 target -27.65 inner -18.3 eps -16.53 res [-10.5 -20.0 -20.2] 0.0s
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -12.90
+#   it 4: log10 dk -29.85 target -27.65 inner -18.3 eps -17.16 res [-11.0 -20.6 -21.0] 0.0s
+# checkpoint chi=17 -> runs/vumps_l8.ckpt (0.1 MB)
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -13.31
+#   it 1: log10 dk 0.00 target -145.00 inner -8.0 eps -14.27 res [-11.4 -18.6 -18.8] 0.0s
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -10.05
+#   it 2: log10 dk -27.47 target -28.58 inner -17.3 eps -15.69 res [-9.1 -19.1 -19.1] 0.0s
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -11.58
+#   it 3: log10 dk -29.00 target -28.52 inner -18.7 eps -16.51 res [-9.9 -20.0 -20.2] 0.0s
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -12.59
+#   it 4: log10 dk -30.11 target -28.52 inner -18.8 eps -17.10 res [-10.4 -20.6 -20.8] 0.0s
+# checkpoint chi=18 -> runs/vumps_l8.ckpt (0.1 MB)
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -12.37
+#   it 1: log10 dk 0.00 target -145.00 inner -8.0 eps -14.78 res [-10.8 -18.8 -19.1] 0.0s
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -10.53
+#   it 2: log10 dk -28.54 target -28.78 inner -17.8 eps -16.25 res [-9.7 -20.1 -20.1] 0.0s
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -11.52
+#   it 3: log10 dk -30.82 target -28.77 inner -18.9 eps -17.46 res [-10.5 -21.3 -21.4] 0.0s
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -12.56
+#   it 4: log10 dk -32.91 target -28.77 inner -18.9 eps -18.56 res [-11.5 -22.3 -22.4] 0.0s
+# checkpoint chi=19 -> runs/vumps_l8.ckpt (0.1 MB)
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -12.94
+#   it 1: log10 dk 0.00 target -145.00 inner -8.0 eps -16.08 res [-11.9 -20.3 -20.6] 0.0s
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -10.91
+#   it 2: log10 dk -31.04 target -31.63 inner -19.1 eps -17.82 res [-9.9 -21.4 -21.4] 0.0s
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -12.71
+#   it 3: log10 dk -33.90 target -31.63 inner -20.3 eps -19.14 res [-11.4 -22.8 -22.8] 0.0s
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -13.69
+#   it 4: log10 dk -35.46 target -31.63 inner -20.3 eps -20.16 res [-12.3 -23.9 -24.0] 0.0s
+# checkpoint chi=21 -> runs/vumps_l8.ckpt (0.1 MB)
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -13.52
+#   it 1: log10 dk 0.00 target -145.00 inner -8.0 eps -16.41 res [-12.4 -20.4 -20.7] 0.0s
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -10.63
+#   it 2: log10 dk -31.40 target -32.51 inner -19.4 eps -17.76 res [-9.6 -21.5 -21.5] 0.0s
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -11.66
+#   it 3: log10 dk -32.74 target -32.50 inner -20.7 eps -18.52 res [-10.4 -22.0 -22.3] 0.0s
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -12.21
+#   it 4: log10 dk -33.79 target -32.50 inner -20.7 eps -19.08 res [-10.9 -22.6 -23.1] 0.0s
+# checkpoint chi=23 -> runs/vumps_l8.ckpt (0.1 MB)
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -12.51
+#   it 1: log10 dk 0.00 target -145.00 inner -8.0 eps -16.37 res [-11.0 -20.6 -20.8] 0.0s
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -9.98
+#   it 2: log10 dk -31.73 target -33.20 inner -19.4 eps -17.82 res [-9.0 -21.4 -21.4] 0.0s
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -11.21
+#   it 3: log10 dk -33.62 target -33.19 inner -20.8 eps -18.87 res [-9.8 -22.5 -22.6] 0.0s
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -12.20
+#   it 4: log10 dk -34.90 target -33.19 inner -21.1 eps -19.62 res [-10.5 -23.3 -23.4] 0.0s
+# checkpoint chi=25 -> runs/vumps_l8.ckpt (0.1 MB)
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -12.07
+#   it 1: log10 dk 0.00 target -145.00 inner -8.0 eps -17.54 res [-10.6 -21.5 -21.8] 0.0s
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -10.89
+#   it 2: log10 dk -33.95 target -35.09 inner -20.5 eps -19.07 res [-9.8 -22.8 -22.8] 0.0s
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -11.82
+#   it 3: log10 dk -36.37 target -35.08 inner -22.0 eps -20.32 res [-10.8 -24.2 -24.3] 0.0s
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -12.78
+#   it 4: log10 dk -37.74 target -35.08 inner -22.0 eps -21.40 res [-11.8 -25.3 -25.5] 0.0s
+# checkpoint chi=27 -> runs/vumps_l8.ckpt (0.2 MB)
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -12.52
+#   it 1: log10 dk 0.00 target -145.00 inner -8.0 eps -18.49 res [-11.7 -22.7 -23.0] 0.0s
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -11.03
+#   it 2: log10 dk -35.77 target -36.01 inner -21.5 eps -20.13 res [-10.0 -23.8 -23.8] 0.0s
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -12.44
+#   it 3: log10 dk -38.14 target -36.01 inner -22.5 eps -21.32 res [-11.2 -25.2 -25.2] 0.0s
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -13.15
+#   it 4: log10 dk -39.46 target -36.01 inner -22.5 eps -22.17 res [-11.9 -26.0 -26.3] 0.0s
+# checkpoint chi=29 -> runs/vumps_l8.ckpt (0.2 MB)
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -13.34
+#   it 1: log10 dk 0.00 target -145.00 inner -8.0 eps -18.19 res [-12.1 -22.4 -22.6] 0.1s
+#     mv T 12 AC 6 C 6; lamL/kappa-1 = -15.98
+#   it 2: log10 dk -35.32 target -37.16 inner -21.2 eps -19.59 res [-14.3 -23.5 -23.5] 0.1s
+#     mv T 12 AC 6 C 6; lamL/kappa-1 = -16.19
+#   it 3: log10 dk -37.02 target -37.07 inner -22.6 eps -20.49 res [-14.9 -24.4 -24.5] 0.1s
+#     mv T 12 AC 6 C 6; lamL/kappa-1 = -16.74
+#   it 4: log10 dk -38.13 target -37.06 inner -23.0 eps -21.10 res [-15.6 -25.0 -25.1] 0.1s
+#     mv T 12 AC 6 C 6; lamL/kappa-1 = -17.30
+#   it 5: log10 dk -39.20 target -37.06 inner -23.0 eps -21.66 res [-16.2 -25.5 -25.7] 0.1s
+# checkpoint chi=31 -> runs/vumps_l8.ckpt (0.2 MB)
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -12.19
+#   it 1: log10 dk 0.00 target -145.00 inner -8.0 eps -19.28 res [-10.7 -23.3 -23.5] 0.1s
+#     mv T 12 AC 6 C 6; lamL/kappa-1 = -16.36
+#   it 2: log10 dk -37.49 target -38.22 inner -22.3 eps -20.82 res [-15.0 -24.5 -24.5] 0.1s
+#     mv T 12 AC 6 C 6; lamL/kappa-1 = -19.76
+#   it 3: log10 dk -39.94 target -38.21 inner -23.6 eps -22.03 res [-16.4 -26.0 -26.0] 0.1s
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -12.96
+#   it 4: log10 dk -41.79 target -38.21 inner -23.6 eps -23.01 res [-11.7 -27.0 -27.2] 0.1s
+# checkpoint chi=33 -> runs/vumps_l8.ckpt (0.2 MB)
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -13.55
+#   it 1: log10 dk 0.00 target -145.00 inner -8.0 eps -20.12 res [-12.1 -24.3 -24.5] 0.1s
+#     mv T 12 AC 6 C 6; lamL/kappa-1 = -16.78
+#   it 2: log10 dk -38.95 target -40.36 inner -23.1 eps -21.72 res [-15.3 -25.4 -25.4] 0.1s
+#     mv T 12 AC 6 C 6; lamL/kappa-1 = -17.79
+#   it 3: log10 dk -39.76 target -40.34 inner -24.7 eps -22.16 res [-16.2 -26.4 -26.8] 0.1s
+#     mv T 12 AC 6 C 6; lamL/kappa-1 = -18.32
+#   it 4: log10 dk -39.95 target -40.34 inner -24.7 eps -22.31 res [-17.2 -27.1 -27.6] 0.1s
+#     mv T 12 AC 6 C 6; lamL/kappa-1 = -18.52
+#   it 5: log10 dk -40.11 target -40.34 inner -24.7 eps -22.44 res [-17.1 -27.5 -27.9] 0.1s
+#     mv T 12 AC 6 C 6; lamL/kappa-1 = -19.97
+#   it 6: log10 dk -40.27 target -40.34 inner -24.7 eps -22.55 res [-17.3 -27.3 -28.0] 0.1s
+#     mv T 12 AC 6 C 6; lamL/kappa-1 = -19.41
+#   it 7: log10 dk -40.42 target -40.34 inner -24.7 eps -22.66 res [-17.5 -27.3 -28.0] 0.1s
+#     mv T 12 AC 6 C 6; lamL/kappa-1 = -20.62
+#   it 8: log10 dk -40.57 target -40.34 inner -24.7 eps -22.77 res [-17.5 -27.4 -28.0] 0.1s
+# checkpoint chi=36 -> runs/vumps_l8.ckpt (0.3 MB)
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -11.89
+#   it 1: log10 dk 0.00 target -145.00 inner -8.0 eps -20.39 res [-10.8 -24.5 -24.8] 0.1s
+#     mv T 12 AC 6 C 6; lamL/kappa-1 = -16.68
+#   it 2: log10 dk -39.46 target -40.77 inner -23.4 eps -21.65 res [-15.1 -25.6 -25.7] 0.1s
+#     mv T 12 AC 6 C 6; lamL/kappa-1 = -17.03
+#   it 3: log10 dk -40.67 target -40.75 inner -24.7 eps -22.31 res [-15.8 -26.3 -26.4] 0.1s
+#     mv T 12 AC 6 C 6; lamL/kappa-1 = -17.34
+#   it 4: log10 dk -41.52 target -40.75 inner -24.9 eps -22.79 res [-16.1 -26.7 -26.9] 0.1s
+#     mv T 12 AC 6 C 6; lamL/kappa-1 = -17.70
+#   it 5: log10 dk -42.33 target -40.75 inner -24.9 eps -23.22 res [-16.5 -27.1 -27.3] 0.1s
+# checkpoint chi=39 -> runs/vumps_l8.ckpt (0.3 MB)
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -12.03
+#   it 1: log10 dk 0.00 target -145.00 inner -8.0 eps -20.82 res [-10.7 -25.0 -25.2] 0.1s
+#     mv T 12 AC 6 C 6; lamL/kappa-1 = -16.31
+#   it 2: log10 dk -40.64 target -42.14 inner -23.8 eps -22.30 res [-14.8 -26.2 -26.1] 0.1s
+#     mv T 12 AC 6 C 6; lamL/kappa-1 = -17.33
+#   it 3: log10 dk -42.74 target -42.14 inner -25.3 eps -23.44 res [-16.0 -27.4 -27.4] 0.1s
+#     mv T 12 AC 6 C 6; lamL/kappa-1 = -18.01
+#   it 4: log10 dk -44.04 target -42.14 inner -25.6 eps -24.35 res [-16.5 -28.2 -28.5] 0.1s
+# checkpoint chi=42 -> runs/vumps_l8.ckpt (0.4 MB)
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -12.29
+#   it 1: log10 dk 0.00 target -145.00 inner -8.0 eps -21.99 res [-11.1 -26.1 -26.3] 0.1s
+#     mv T 12 AC 6 C 6; lamL/kappa-1 = -17.97
+#   it 2: log10 dk -42.83 target -43.31 inner -25.0 eps -23.53 res [-15.6 -27.3 -27.3] 0.1s
+#     mv T 12 AC 6 C 6; lamL/kappa-1 = -20.75
+#   it 3: log10 dk -45.30 target -43.31 inner -26.2 eps -24.82 res [-17.0 -28.8 -28.8] 0.1s
+#     mv T 12 AC 6 C 6; lamL/kappa-1 = -20.11
+#   it 4: log10 dk -47.47 target -43.31 inner -26.2 eps -26.00 res [-17.8 -29.9 -30.0] 0.1s
+# checkpoint chi=45 -> runs/vumps_l8.ckpt (0.4 MB)
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -13.50
+#   it 1: log10 dk 0.00 target -145.00 inner -8.0 eps -22.51 res [-12.3 -26.7 -27.1] 0.1s
+#     mv T 12 AC 6 C 6; lamL/kappa-1 = -16.17
+#   it 2: log10 dk -43.66 target -45.01 inner -25.5 eps -23.73 res [-14.9 -27.7 -27.8] 0.1s
+#     mv T 12 AC 6 C 6; lamL/kappa-1 = -16.89
+#   it 3: log10 dk -44.39 target -44.97 inner -26.7 eps -24.10 res [-15.6 -28.2 -28.6] 0.1s
+#     mv T 12 AC 6 C 6; lamL/kappa-1 = -17.06
+#   it 4: log10 dk -44.70 target -44.97 inner -27.0 eps -24.31 res [-15.8 -28.5 -28.8] 0.1s
+#     mv T 12 AC 6 C 6; lamL/kappa-1 = -17.21
+#   it 5: log10 dk -44.99 target -44.97 inner -27.0 eps -24.48 res [-16.0 -28.6 -29.0] 0.1s
+#     mv T 12 AC 6 C 6; lamL/kappa-1 = -17.35
+#   it 6: log10 dk -45.26 target -44.96 inner -27.0 eps -24.64 res [-16.1 -28.8 -29.2] 0.1s
+# checkpoint chi=49 -> runs/vumps_l8.ckpt (0.5 MB)
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -11.27
+#   it 1: log10 dk 0.00 target -145.00 inner -8.0 eps -22.79 res [-10.0 -26.9 -27.1] 0.1s
+#     mv T 12 AC 6 C 6; lamL/kappa-1 = -16.19
+#   it 2: log10 dk -44.58 target -46.68 inner -25.8 eps -24.30 res [-14.8 -28.1 -28.1] 0.1s
+#     mv T 12 AC 6 C 6; lamL/kappa-1 = -17.93
+#   it 3: log10 dk -46.78 target -46.65 inner -27.3 eps -25.50 res [-15.9 -29.4 -29.5] 0.1s
+#     mv T 12 AC 6 C 6; lamL/kappa-1 = -18.34
+#   it 4: log10 dk -47.81 target -46.65 inner -27.8 eps -26.40 res [-16.6 -30.3 -30.6] 0.1s
+# checkpoint chi=53 -> runs/vumps_l8.ckpt (0.6 MB)
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -12.19
+#   it 1: log10 dk 0.00 target -145.00 inner -8.0 eps -24.20 res [-11.0 -28.3 -28.5] 0.1s
+#     mv T 12 AC 6 C 6; lamL/kappa-1 = -17.44
+#   it 2: log10 dk -47.19 target -47.92 inner -27.2 eps -25.83 res [-15.7 -29.6 -29.5] 0.2s
+#     mv T 12 AC 6 C 6; lamL/kappa-1 = -18.86
+#   it 3: log10 dk -49.71 target -47.92 inner -28.5 eps -27.04 res [-17.0 -31.0 -31.0] 0.2s
+#     mv T 12 AC 6 C 6; lamL/kappa-1 = -19.45
+#   it 4: log10 dk -51.39 target -47.92 inner -28.5 eps -28.03 res [-18.0 -32.0 -32.2] 0.2s
+# checkpoint chi=57 -> runs/vumps_l8.ckpt (0.7 MB)
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -13.58
+#   it 1: log10 dk 0.00 target -145.00 inner -8.0 eps -24.70 res [-12.4 -28.8 -29.2] 0.1s
+#     mv T 18 AC 6 C 6; lamL/kappa-1 = -22.39
+#   it 2: log10 dk -47.94 target -49.30 inner -27.7 eps -25.89 res [-20.5 -29.8 -30.0] 0.2s
+#     mv T 18 AC 6 C 6; lamL/kappa-1 = -21.80
+#   it 3: log10 dk -48.56 target -49.30 inner -28.9 eps -26.22 res [-20.3 -30.4 -30.9] 0.2s
+#     mv T 18 AC 6 C 6; lamL/kappa-1 = -22.25
+#   it 4: log10 dk -48.79 target -49.30 inner -29.1 eps -26.39 res [-20.7 -30.6 -31.2] 0.2s
+#     mv T 18 AC 6 C 6; lamL/kappa-1 = -22.35
+#   it 5: log10 dk -48.96 target -49.30 inner -29.1 eps -26.51 res [-21.0 -30.7 -31.3] 0.2s
+#     mv T 18 AC 6 C 6; lamL/kappa-1 = -22.36
+#   it 6: log10 dk -49.08 target -49.30 inner -29.1 eps -26.60 res [-21.0 -30.8 -31.4] 0.2s
+#     mv T 18 AC 6 C 6; lamL/kappa-1 = -22.39
+#   it 7: log10 dk -49.18 target -49.30 inner -29.1 eps -26.68 res [-21.1 -30.9 -31.5] 0.2s
+#     mv T 18 AC 6 C 6; lamL/kappa-1 = -22.43
+#   it 8: log10 dk -49.28 target -49.30 inner -29.1 eps -26.75 res [-21.2 -31.0 -31.6] 0.2s
+#     mv T 18 AC 6 C 6; lamL/kappa-1 = -22.48
+#   it 9: log10 dk -49.37 target -49.30 inner -29.1 eps -26.80 res [-21.2 -31.0 -31.6] 0.2s
+#     mv T 18 AC 6 C 6; lamL/kappa-1 = -22.53
+#   it 10: log10 dk -49.46 target -49.30 inner -29.1 eps -26.86 res [-21.3 -31.1 -31.7] 0.2s
+# checkpoint chi=62 -> runs/vumps_l8.ckpt (0.8 MB)
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -11.31
+#   it 1: log10 dk 0.00 target -145.00 inner -8.0 eps -24.72 res [-10.0 -28.9 -29.1] 0.2s
+#     mv T 18 AC 6 C 6; lamL/kappa-1 = -21.17
+#   it 2: log10 dk -48.43 target -50.52 inner -27.7 eps -26.17 res [-19.7 -30.1 -30.0] 0.2s
+#     mv T 18 AC 6 C 6; lamL/kappa-1 = -22.18
+#   it 3: log10 dk -50.63 target -50.51 inner -29.2 eps -27.33 res [-20.6 -31.3 -31.4] 0.3s
+#     mv T 18 AC 6 C 6; lamL/kappa-1 = -23.05
+#   it 4: log10 dk -52.39 target -50.51 inner -29.8 eps -28.33 res [-21.4 -32.3 -32.5] 0.2s
+# checkpoint chi=67 -> runs/vumps_l8.ckpt (1.0 MB)
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -12.77
+#   it 1: log10 dk 0.00 target -145.00 inner -8.0 eps -26.24 res [-11.2 -30.3 -30.6] 0.2s
+#     mv T 18 AC 6 C 6; lamL/kappa-1 = -22.43
+#   it 2: log10 dk -51.27 target -52.49 inner -29.2 eps -27.78 res [-20.7 -31.6 -31.6] 0.3s
+#     mv T 18 AC 6 C 6; lamL/kappa-1 = -23.78
+#   it 3: log10 dk -53.13 target -52.48 inner -30.7 eps -28.88 res [-22.0 -32.8 -33.0] 0.3s
+#     mv T 18 AC 6 C 6; lamL/kappa-1 = -24.63
+#   it 4: log10 dk -53.83 target -52.48 inner -30.7 eps -29.56 res [-22.9 -33.5 -34.0] 0.3s
+# checkpoint chi=72 -> runs/vumps_l8.ckpt (1.1 MB)
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -12.28
+#   it 1: log10 dk 0.00 target -145.00 inner -8.0 eps -26.63 res [-11.2 -30.8 -31.1] 0.2s
+#     mv T 18 AC 6 C 6; lamL/kappa-1 = -21.87
+#   it 2: log10 dk -51.91 target -53.71 inner -29.6 eps -27.72 res [-20.0 -31.8 -31.9] 0.3s
+#     mv T 18 AC 6 C 6; lamL/kappa-1 = -21.71
+#   it 3: log10 dk -52.62 target -53.67 inner -30.7 eps -28.09 res [-20.3 -32.3 -32.7] 0.3s
+#     mv T 18 AC 6 C 6; lamL/kappa-1 = -22.46
+#   it 4: log10 dk -53.02 target -53.67 inner -31.1 eps -28.35 res [-20.7 -32.5 -33.0] 0.3s
+#     mv T 18 AC 6 C 6; lamL/kappa-1 = -23.64
+#   it 5: log10 dk -53.43 target -53.67 inner -31.3 eps -28.58 res [-20.8 -32.7 -33.2] 0.3s
+#     mv T 18 AC 6 C 6; lamL/kappa-1 = -23.62
+#   it 6: log10 dk -53.83 target -53.67 inner -31.3 eps -28.81 res [-21.0 -32.9 -33.4] 0.3s
+#     mv T 18 AC 6 C 6; lamL/kappa-1 = -23.74
+#   it 7: log10 dk -54.23 target -53.67 inner -31.3 eps -29.02 res [-21.2 -33.1 -33.6] 0.3s
+# checkpoint chi=78 -> runs/vumps_l8.ckpt (1.3 MB)
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -11.42
+#   it 1: log10 dk 0.00 target -145.00 inner -8.0 eps -27.28 res [-10.0 -31.4 -31.6] 0.2s
+#     mv T 18 AC 6 C 6; lamL/kappa-1 = -21.86
+#   it 2: log10 dk -53.55 target -55.23 inner -30.3 eps -28.79 res [-20.3 -32.6 -32.5] 0.4s
+#     mv T 18 AC 6 C 6; lamL/kappa-1 = -22.17
+#   it 3: log10 dk -55.75 target -55.23 inner -31.8 eps -30.01 res [-20.9 -34.0 -34.0] 0.3s
+#     mv T 18 AC 6 C 6; lamL/kappa-1 = -23.55
+#   it 4: log10 dk -56.66 target -55.23 inner -32.1 eps -31.01 res [-22.1 -34.9 -35.2] 0.3s
+# checkpoint chi=84 -> runs/vumps_l8.ckpt (1.6 MB)
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -12.33
+#   it 1: log10 dk 0.00 target -145.00 inner -8.0 eps -28.52 res [-11.2 -32.6 -32.9] 0.3s
+#     mv T 18 AC 6 C 6; lamL/kappa-1 = -21.72
+#   it 2: log10 dk -55.73 target -57.10 inner -31.5 eps -30.01 res [-20.6 -33.8 -33.8] 0.4s
+#     mv T 18 AC 6 C 6; lamL/kappa-1 = -23.00
+#   it 3: log10 dk -57.30 target -57.09 inner -33.0 eps -30.87 res [-21.6 -34.9 -35.2] 0.4s
+#     mv T 18 AC 6 C 6; lamL/kappa-1 = -23.51
+#   it 4: log10 dk -58.02 target -57.09 inner -33.0 eps -31.35 res [-22.0 -35.4 -35.9] 0.4s
+# checkpoint chi=91 -> runs/vumps_l8.ckpt (1.8 MB)
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -12.22
+#   it 1: log10 dk 0.00 target -145.00 inner -8.0 eps -28.83 res [-11.0 -33.0 -33.3] 0.3s
+#     mv T 24 AC 6 C 6; lamL/kappa-1 = -25.78
+#   it 2: log10 dk -56.44 target -57.95 inner -31.8 eps -30.05 res [-24.3 -34.1 -34.1] 0.5s
+#     mv T 24 AC 6 C 6; lamL/kappa-1 = -26.71
+#   it 3: log10 dk -57.36 target -57.95 inner -33.1 eps -30.54 res [-25.1 -34.7 -35.1] 0.5s
+#     mv T 24 AC 6 C 6; lamL/kappa-1 = -27.34
+#   it 4: log10 dk -57.82 target -57.95 inner -33.5 eps -30.84 res [-25.8 -35.0 -35.5] 0.5s
+#     mv T 24 AC 6 C 6; lamL/kappa-1 = -27.53
+#   it 5: log10 dk -58.20 target -57.95 inner -33.5 eps -31.09 res [-25.9 -35.3 -35.8] 0.5s
+#     mv T 18 AC 6 C 6; lamL/kappa-1 = -23.32
+#   it 6: log10 dk -58.52 target -57.95 inner -33.5 eps -31.31 res [-21.6 -35.5 -36.0] 0.4s
+# checkpoint chi=98 -> runs/vumps_l8.ckpt (2.1 MB)
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -11.59
+#   it 1: log10 dk 0.00 target -145.00 inner -8.0 eps -29.41 res [-10.1 -33.5 -33.8] 0.4s
+#     mv T 24 AC 6 C 6; lamL/kappa-1 = -26.13
+#   it 2: log10 dk -57.81 target -59.78 inner -32.4 eps -30.92 res [-25.0 -34.8 -34.7] 0.6s
+#     mv T 24 AC 6 C 6; lamL/kappa-1 = -27.93
+#   it 3: log10 dk -60.04 target -59.77 inner -33.9 eps -32.17 res [-25.6 -36.1 -36.2] 0.6s
+#     mv T 24 AC 6 C 6; lamL/kappa-1 = -29.10
+#   it 4: log10 dk -61.06 target -59.77 inner -34.4 eps -33.20 res [-26.9 -37.1 -37.4] 0.6s
+# checkpoint chi=106 -> runs/vumps_l8.ckpt (2.5 MB)
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -12.25
+#   it 1: log10 dk 0.00 target -145.00 inner -8.0 eps -30.74 res [-11.1 -34.9 -35.2] 0.4s
+#     mv T 24 AC 6 C 6; lamL/kappa-1 = -27.51
+#   it 2: log10 dk -60.12 target -61.60 inner -33.7 eps -32.19 res [-25.1 -36.0 -36.0] 0.7s
+#     mv T 24 AC 6 C 6; lamL/kappa-1 = -27.48
+#   it 3: log10 dk -61.31 target -61.59 inner -35.2 eps -32.84 res [-25.9 -36.7 -37.3] 0.7s
+#     mv T 24 AC 6 C 6; lamL/kappa-1 = -28.08
+#   it 4: log10 dk -61.75 target -61.58 inner -35.3 eps -33.16 res [-26.6 -37.1 -37.8] 0.7s
+#     mv T 24 AC 6 C 6; lamL/kappa-1 = -28.14
+#   it 5: log10 dk -62.09 target -61.58 inner -35.3 eps -33.39 res [-26.1 -37.3 -38.1] 0.7s
+# checkpoint chi=114 -> runs/vumps_l8.ckpt (2.9 MB)
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -11.81
+#   it 1: log10 dk 0.00 target -145.00 inner -8.0 eps -30.79 res [-10.6 -35.0 -35.2] 0.5s
+#     mv T 24 AC 6 C 6; lamL/kappa-1 = -27.01
+#   it 2: log10 dk -60.56 target -62.86 inner -33.8 eps -32.23 res [-25.1 -36.1 -36.0] 0.8s
+#     mv T 24 AC 6 C 6; lamL/kappa-1 = -26.73
+#   it 3: log10 dk -62.36 target -62.83 inner -35.2 eps -33.25 res [-25.2 -37.2 -37.4] 0.8s
+#     mv T 24 AC 6 C 6; lamL/kappa-1 = -27.72
+#   it 4: log10 dk -62.97 target -62.83 inner -35.9 eps -33.83 res [-25.7 -37.8 -38.2] 0.8s
+#     mv T 24 AC 6 C 6; lamL/kappa-1 = -28.26
+#   it 5: log10 dk -63.24 target -62.83 inner -35.9 eps -34.14 res [-26.3 -38.2 -38.7] 0.8s
+# checkpoint chi=123 -> runs/vumps_l8.ckpt (3.3 MB)
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -11.69
+#   it 1: log10 dk 0.00 target -145.00 inner -8.0 eps -32.31 res [-10.4 -36.5 -36.7] 0.5s
+#     mv T 24 AC 6 C 6; lamL/kappa-1 = -27.34
+#   it 2: log10 dk -63.45 target -64.89 inner -35.3 eps -33.96 res [-26.0 -37.7 -37.7] 0.9s
+#     mv T 24 AC 6 C 6; lamL/kappa-1 = -28.61
+#   it 3: log10 dk -65.51 target -64.89 inner -36.9 eps -35.20 res [-26.8 -39.1 -39.2] 0.9s
+#     mv T 24 AC 6 C 6; lamL/kappa-1 = -29.20
+#   it 4: log10 dk -66.06 target -64.89 inner -36.9 eps -35.93 res [-27.8 -39.9 -40.4] 0.9s
+# checkpoint chi=133 -> runs/vumps_l8.ckpt (3.9 MB)
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -12.82
+#   it 1: log10 dk 0.00 target -145.00 inner -8.0 eps -32.60 res [-11.4 -36.8 -37.1] 0.6s
+#     mv T 24 AC 6 C 6; lamL/kappa-1 = -25.41
+#   it 2: log10 dk -64.08 target -66.29 inner -35.6 eps -33.89 res [-24.2 -37.9 -37.9] 1.1s
+#     mv T 24 AC 6 C 6; lamL/kappa-1 = -27.34
+#   it 3: log10 dk -65.59 target -66.28 inner -36.9 eps -34.73 res [-25.4 -38.8 -39.0] 1.1s
+#     mv T 24 AC 6 C 6; lamL/kappa-1 = -30.13
+#   it 4: log10 dk -66.49 target -66.28 inner -37.6 eps -35.31 res [-26.7 -39.4 -39.7] 1.1s
+#     mv T 24 AC 6 C 6; lamL/kappa-1 = -27.20
+#   it 5: log10 dk -67.27 target -66.28 inner -37.6 eps -35.78 res [-26.0 -39.8 -40.2] 1.0s
+# checkpoint chi=144 -> runs/vumps_l8.ckpt (4.6 MB)
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -11.56
+#   it 1: log10 dk 0.00 target -145.00 inner -8.0 eps -33.96 res [-10.2 -38.1 -38.3] 0.7s
+#     mv T 30 AC 6 C 6; lamL/kappa-1 = -31.08
+#   it 2: log10 dk -66.82 target -67.91 inner -37.0 eps -35.52 res [-29.2 -39.4 -39.3] 1.4s
+#     mv T 30 AC 6 C 6; lamL/kappa-1 = -32.68
+#   it 3: log10 dk -68.75 target -67.91 inner -38.5 eps -36.74 res [-30.2 -40.7 -40.8] 1.4s
+#     mv T 24 AC 6 C 6; lamL/kappa-1 = -28.84
+#   it 4: log10 dk -69.43 target -67.91 inner -38.5 eps -37.59 res [-27.0 -41.5 -41.9] 1.2s
+# checkpoint chi=156 -> runs/vumps_l8.ckpt (5.3 MB)
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -12.39
+#   it 1: log10 dk 0.00 target -145.00 inner -8.0 eps -34.90 res [-11.3 -39.1 -39.3] 0.8s
+#     mv T 30 AC 6 C 6; lamL/kappa-1 = -31.31
+#   it 2: log10 dk -68.42 target -69.69 inner -37.9 eps -36.35 res [-29.5 -40.2 -40.2] 1.6s
+#     mv T 30 AC 6 C 6; lamL/kappa-1 = -32.47
+#   it 3: log10 dk -69.51 target -69.67 inner -39.3 eps -36.82 res [-30.4 -40.9 -41.4] 1.6s
+#     mv T 30 AC 6 C 6; lamL/kappa-1 = -33.45
+#   it 4: log10 dk -69.90 target -69.67 inner -39.3 eps -37.07 res [-32.0 -41.2 -41.8] 1.6s
+#     mv T 30 AC 6 C 6; lamL/kappa-1 = -32.81
+#   it 5: log10 dk -70.22 target -69.67 inner -39.3 eps -37.28 res [-31.1 -41.4 -42.1] 1.6s
+# checkpoint chi=168 -> runs/vumps_l8.ckpt (6.2 MB)
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -11.90
+#   it 1: log10 dk 0.00 target -145.00 inner -8.0 eps -34.98 res [-10.6 -39.1 -39.4] 1.0s
+#     mv T 30 AC 6 C 6; lamL/kappa-1 = -31.68
+#   it 2: log10 dk -68.93 target -71.29 inner -38.0 eps -36.40 res [-29.7 -40.3 -40.3] 1.8s
+#     mv T 30 AC 6 C 6; lamL/kappa-1 = -31.53
+#   it 3: log10 dk -71.00 target -71.29 inner -39.4 eps -37.51 res [-30.0 -41.5 -41.6] 1.8s
+#     mv T 30 AC 6 C 6; lamL/kappa-1 = -32.99
+#   it 4: log10 dk -72.51 target -71.29 inner -40.1 eps -38.42 res [-30.8 -42.4 -42.6] 1.8s
+#     mv T 30 AC 6 C 6; lamL/kappa-1 = -34.07
+#   it 5: log10 dk -73.45 target -71.29 inner -40.1 eps -39.22 res [-31.5 -43.2 -43.5] 1.8s
+# checkpoint chi=181 -> runs/vumps_l8.ckpt (7.2 MB)
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -12.76
+#   it 1: log10 dk 0.00 target -145.00 inner -8.0 eps -36.48 res [-11.5 -40.6 -40.9] 1.1s
+#     mv T 30 AC 6 C 6; lamL/kappa-1 = -32.02
+#   it 2: log10 dk -71.76 target -72.89 inner -39.5 eps -38.05 res [-29.3 -41.8 -41.8] 2.1s
+#     mv T 30 AC 6 C 6; lamL/kappa-1 = -32.46
+#   it 3: log10 dk -73.93 target -72.88 inner -40.9 eps -39.23 res [-30.8 -43.1 -43.3] 2.2s
+#     mv T 30 AC 6 C 6; lamL/kappa-1 = -34.54
+#   it 4: log10 dk -74.98 target -72.88 inner -40.9 eps -40.05 res [-32.0 -43.9 -44.4] 2.2s
+# checkpoint chi=195 -> runs/vumps_l8.ckpt (8.3 MB)
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -12.76
+#   it 1: log10 dk 0.00 target -145.00 inner -8.0 eps -36.88 res [-11.4 -41.1 -41.3] 1.3s
+#     mv T 30 AC 6 C 6; lamL/kappa-1 = -30.64
+#   it 2: log10 dk -72.55 target -74.65 inner -39.9 eps -38.07 res [-29.3 -42.1 -42.1] 2.5s
+#     mv T 30 AC 6 C 6; lamL/kappa-1 = -31.09
+#   it 3: log10 dk -73.46 target -74.64 inner -41.1 eps -38.56 res [-29.2 -42.7 -43.1] 2.5s
+#     mv T 30 AC 6 C 6; lamL/kappa-1 = -31.36
+#   it 4: log10 dk -73.81 target -74.64 inner -41.6 eps -38.86 res [-30.1 -43.0 -43.5] 2.5s
+#     mv T 30 AC 6 C 6; lamL/kappa-1 = -32.15
+#   it 5: log10 dk -74.07 target -74.64 inner -41.8 eps -39.08 res [-30.1 -43.3 -43.7] 2.5s
+#     mv T 30 AC 6 C 6; lamL/kappa-1 = -32.69
+#   it 6: log10 dk -74.29 target -74.64 inner -41.8 eps -39.27 res [-30.2 -43.4 -43.9] 2.5s
+#     mv T 30 AC 6 C 6; lamL/kappa-1 = -32.11
+#   it 7: log10 dk -74.49 target -74.64 inner -41.8 eps -39.43 res [-30.2 -43.6 -44.1] 2.5s
+#     mv T 30 AC 6 C 6; lamL/kappa-1 = -32.34
+#   it 8: log10 dk -74.69 target -74.64 inner -41.8 eps -39.58 res [-30.5 -43.7 -44.2] 2.5s
+#     mv T 30 AC 6 C 6; lamL/kappa-1 = -33.60
+#   it 9: log10 dk -74.87 target -74.64 inner -41.8 eps -39.71 res [-31.8 -43.9 -44.3] 2.5s
+# checkpoint chi=211 -> runs/vumps_l8.ckpt (9.8 MB)
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -11.42
+#   it 1: log10 dk 0.00 target -145.00 inner -8.0 eps -37.99 res [-10.0 -42.1 -42.3] 1.6s
+#     mv T 30 AC 6 C 6; lamL/kappa-1 = -31.70
+#   it 2: log10 dk -74.91 target -76.49 inner -41.0 eps -39.53 res [-30.0 -43.3 -43.3] 3.0s
+#     mv T 30 AC 6 C 6; lamL/kappa-1 = -32.59
+#   it 3: log10 dk -76.98 target -76.48 inner -42.5 eps -40.73 res [-30.5 -44.6 -44.7] 3.0s
+#     mv T 30 AC 6 C 6; lamL/kappa-1 = -32.54
+#   it 4: log10 dk -77.81 target -76.48 inner -42.7 eps -41.61 res [-31.1 -45.5 -45.9] 3.0s
+# checkpoint chi=228 -> runs/vumps_l8.ckpt (11.4 MB)
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -12.33
+#   it 1: log10 dk 0.00 target -145.00 inner -8.0 eps -38.88 res [-11.2 -43.0 -43.3] 1.8s
+#     mv T 36 AC 6 C 6; lamL/kappa-1 = -35.25
+#   it 2: log10 dk -76.43 target -78.29 inner -41.9 eps -40.31 res [-33.6 -44.2 -44.2] 4.0s
+#     mv T 30 AC 6 C 6; lamL/kappa-1 = -33.53
+#   it 3: log10 dk -77.51 target -78.28 inner -43.3 eps -40.88 res [-31.3 -45.0 -45.5] 3.6s
+#     mv T 36 AC 6 C 6; lamL/kappa-1 = -37.20
+#   it 4: log10 dk -77.86 target -78.27 inner -43.6 eps -41.16 res [-35.6 -45.3 -46.0] 4.0s
+#     mv T 36 AC 6 C 6; lamL/kappa-1 = -37.31
+#   it 5: log10 dk -78.10 target -78.27 inner -43.6 eps -41.35 res [-35.7 -45.5 -46.2] 4.0s
+#     mv T 36 AC 6 C 6; lamL/kappa-1 = -38.34
+#   it 6: log10 dk -78.28 target -78.27 inner -43.6 eps -41.50 res [-36.0 -45.6 -46.4] 4.0s
+#     mv T 30 AC 6 C 6; lamL/kappa-1 = -33.83
+#   it 7: log10 dk -78.45 target -78.27 inner -43.6 eps -41.63 res [-32.4 -45.8 -46.5] 3.6s
+# checkpoint chi=246 -> runs/vumps_l8.ckpt (13.3 MB)
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -11.74
+#   it 1: log10 dk 0.00 target -145.00 inner -8.0 eps -39.11 res [-10.5 -43.4 -43.6] 2.2s
+#     mv T 36 AC 6 C 6; lamL/kappa-1 = -35.36
+#   it 2: log10 dk -77.23 target -80.08 inner -42.1 eps -40.58 res [-33.6 -44.5 -44.4] 5.0s
+#     mv T 36 AC 6 C 6; lamL/kappa-1 = -35.52
+#   it 3: log10 dk -79.58 target -80.08 inner -43.6 eps -41.85 res [-33.8 -45.8 -45.8] 4.9s
+#     mv T 36 AC 6 C 6; lamL/kappa-1 = -38.04
+#   it 4: log10 dk -81.13 target -80.08 inner -44.5 eps -42.93 res [-35.8 -46.9 -47.0] 5.0s
+#     mv T 36 AC 6 C 6; lamL/kappa-1 = -38.99
+#   it 5: log10 dk -81.70 target -80.08 inner -44.5 eps -43.80 res [-36.6 -47.7 -48.1] 4.9s
+# checkpoint chi=266 -> runs/vumps_l8.ckpt (15.5 MB)
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -12.50
+#   it 1: log10 dk 0.00 target -145.00 inner -8.0 eps -41.00 res [-11.5 -45.2 -45.5] 1.4s
+#     mv T 36 AC 6 C 6; lamL/kappa-1 = -36.67
+#   it 2: log10 dk -80.66 target -81.87 inner -44.0 eps -42.61 res [-34.9 -46.4 -46.4] 2.2s
+#     mv T 36 AC 6 C 6; lamL/kappa-1 = -37.59
+#   it 3: log10 dk -82.27 target -81.87 inner -45.4 eps -43.49 res [-35.4 -47.5 -47.7] 2.2s
+#     mv T 36 AC 6 C 6; lamL/kappa-1 = -38.92
+#   it 4: log10 dk -82.94 target -81.87 inner -45.4 eps -43.97 res [-36.4 -48.0 -48.5] 2.2s
+# checkpoint chi=287 -> runs/vumps_l8.ckpt (18.1 MB)
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -12.27
+#   it 1: log10 dk 0.00 target -145.00 inner -8.0 eps -41.01 res [-11.0 -45.2 -45.4] 1.6s
+#     mv T 36 AC 6 C 6; lamL/kappa-1 = -35.18
+#   it 2: log10 dk -80.97 target -83.67 inner -44.0 eps -42.41 res [-33.5 -46.3 -46.3] 2.6s
+#     mv T 36 AC 6 C 6; lamL/kappa-1 = -37.02
+#   it 3: log10 dk -82.75 target -83.67 inner -45.4 eps -43.39 res [-34.4 -47.3 -47.5] 2.5s
+#     mv T 36 AC 6 C 6; lamL/kappa-1 = -36.85
+#   it 4: log10 dk -83.54 target -83.66 inner -46.3 eps -44.01 res [-34.5 -48.0 -48.4] 2.6s
+#     mv T 36 AC 6 C 6; lamL/kappa-1 = -37.22
+#   it 5: log10 dk -84.01 target -83.66 inner -46.3 eps -44.43 res [-35.1 -48.4 -48.9] 2.6s
+#     mv T 36 AC 6 C 6; lamL/kappa-1 = -38.53
+#   it 6: log10 dk -84.37 target -83.66 inner -46.3 eps -44.73 res [-36.3 -48.7 -49.3] 2.6s
+# checkpoint chi=310 -> runs/vumps_l8.ckpt (21.1 MB)
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -12.04
+#   it 1: log10 dk 0.00 target -145.00 inner -8.0 eps -42.61 res [-10.7 -46.7 -46.9] 1.9s
+#     mv T 36 AC 6 C 6; lamL/kappa-1 = -35.94
+#   it 2: log10 dk -84.01 target -85.56 inner -45.6 eps -44.19 res [-34.2 -47.9 -48.0] 3.0s
+#     mv T 36 AC 6 C 6; lamL/kappa-1 = -37.32
+#   it 3: log10 dk -85.69 target -85.55 inner -47.2 eps -45.28 res [-35.6 -49.1 -49.4] 3.0s
+#     mv T 36 AC 6 C 6; lamL/kappa-1 = -38.48
+#   it 4: log10 dk -86.27 target -85.55 inner -47.3 eps -45.86 res [-36.6 -49.8 -50.4] 3.0s
+# checkpoint chi=335 -> runs/vumps_l8.ckpt (24.6 MB)
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -12.10
+#   it 1: log10 dk 0.00 target -145.00 inner -8.0 eps -42.93 res [-10.9 -47.1 -47.4] 2.2s
+#     mv T 36 AC 6 C 6; lamL/kappa-1 = -35.74
+#   it 2: log10 dk -84.75 target -87.34 inner -45.9 eps -44.24 res [-34.7 -48.2 -48.2] 3.5s
+#     mv T 42 AC 6 C 6; lamL/kappa-1 = -39.95
+#   it 3: log10 dk -86.24 target -87.33 inner -47.2 eps -45.06 res [-38.2 -49.1 -49.3] 3.7s
+#     mv T 42 AC 6 C 6; lamL/kappa-1 = -41.17
+#   it 4: log10 dk -87.02 target -87.33 inner -48.1 eps -45.61 res [-38.9 -49.6 -50.0] 3.7s
+#     mv T 42 AC 6 C 6; lamL/kappa-1 = -41.34
+#   it 5: log10 dk -87.58 target -87.33 inner -48.2 eps -46.04 res [-39.5 -50.1 -50.5] 3.7s
+#     mv T 42 AC 6 C 6; lamL/kappa-1 = -42.20
+#   it 6: log10 dk -87.94 target -87.33 inner -48.2 eps -46.38 res [-39.9 -50.4 -50.9] 3.6s
+# checkpoint chi=362 -> runs/vumps_l8.ckpt (28.7 MB)
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -11.61
+#   it 1: log10 dk 0.00 target -145.00 inner -8.0 eps -44.37 res [-10.3 -48.5 -48.7] 2.4s
+#     mv T 42 AC 6 C 6; lamL/kappa-1 = -39.45
+#   it 2: log10 dk -87.63 target -89.24 inner -47.4 eps -45.93 res [-37.7 -49.7 -49.6] 4.1s
+#     mv T 42 AC 6 C 6; lamL/kappa-1 = -43.38
+#   it 3: log10 dk -89.61 target -89.24 inner -48.9 eps -47.15 res [-40.9 -51.1 -51.2] 4.0s
+#     mv T 42 AC 6 C 6; lamL/kappa-1 = -43.73
+#   it 4: log10 dk -90.21 target -89.24 inner -49.1 eps -47.99 res [-41.4 -52.0 -52.4] 4.1s
+# checkpoint chi=391 -> runs/vumps_l8.ckpt (33.5 MB)
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -12.52
+#   it 1: log10 dk 0.00 target -145.00 inner -8.0 eps -45.05 res [-11.3 -49.3 -49.5] 2.8s
+#     mv T 42 AC 6 C 6; lamL/kappa-1 = -40.36
+#   it 2: log10 dk -88.92 target -91.28 inner -48.1 eps -46.30 res [-38.5 -50.3 -50.4] 4.8s
+#     mv T 42 AC 6 C 6; lamL/kappa-1 = -44.60
+#   it 3: log10 dk -90.18 target -91.27 inner -49.3 eps -46.99 res [-40.3 -51.2 -51.4] 4.8s
+#     mv T 42 AC 6 C 6; lamL/kappa-1 = -40.59
+#   it 4: log10 dk -90.91 target -91.27 inner -50.0 eps -47.47 res [-38.7 -51.7 -52.0] 4.8s
+#     mv T 42 AC 6 C 6; lamL/kappa-1 = -41.32
+#   it 5: log10 dk -91.54 target -91.27 inner -50.1 eps -47.88 res [-39.9 -52.1 -52.5] 4.7s
+#     mv T 42 AC 6 C 6; lamL/kappa-1 = -42.59
+#   it 6: log10 dk -92.09 target -91.27 inner -50.1 eps -48.24 res [-40.9 -52.4 -52.8] 4.6s
+# checkpoint chi=422 -> runs/vumps_l8.ckpt (39.0 MB)
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -11.99
+#   it 1: log10 dk 0.00 target -145.00 inner -8.0 eps -46.20 res [-10.6 -50.3 -50.6] 3.2s
+#     mv T 42 AC 6 C 6; lamL/kappa-1 = -40.56
+#   it 2: log10 dk -91.32 target -93.17 inner -49.2 eps -47.75 res [-38.6 -51.6 -51.5] 5.3s
+#     mv T 42 AC 6 C 6; lamL/kappa-1 = -42.89
+#   it 3: log10 dk -93.36 target -93.16 inner -50.8 eps -48.95 res [-41.1 -52.9 -53.0] 5.1s
+#     mv T 42 AC 6 C 6; lamL/kappa-1 = -41.67
+#   it 4: log10 dk -94.09 target -93.16 inner -51.1 eps -49.74 res [-39.5 -53.6 -54.1] 5.0s
+# checkpoint chi=456 -> runs/vumps_l8.ckpt (45.6 MB)
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -12.01
+#   it 1: log10 dk 0.00 target -145.00 inner -8.0 eps -47.22 res [-10.8 -51.4 -51.6] 3.7s
+#     mv T 48 AC 6 C 6; lamL/kappa-1 = -44.80
+#   it 2: log10 dk -93.08 target -95.07 inner -50.2 eps -48.40 res [-42.3 -52.5 -52.5] 6.4s
+#     mv T 42 AC 6 C 6; lamL/kappa-1 = -42.67
+#   it 3: log10 dk -93.83 target -95.06 inner -51.4 eps -48.74 res [-40.5 -53.0 -53.4] 6.2s
+#     mv T 48 AC 6 C 6; lamL/kappa-1 = -44.05
+#   it 4: log10 dk -94.10 target -95.06 inner -51.7 eps -48.94 res [-42.3 -53.2 -53.7] 6.7s
+#     mv T 48 AC 6 C 6; lamL/kappa-1 = -46.26
+#   it 5: log10 dk -94.28 target -95.06 inner -51.9 eps -49.08 res [-44.6 -53.4 -53.9] 6.6s
+#     mv T 48 AC 6 C 6; lamL/kappa-1 = -46.67
+#   it 6: log10 dk -94.41 target -95.05 inner -52.0 eps -49.18 res [-44.3 -53.5 -54.0] 6.5s
+#     mv T 42 AC 6 C 6; lamL/kappa-1 = -41.89
+#   it 7: log10 dk -94.49 target -95.05 inner -52.0 eps -49.26 res [-40.3 -53.6 -54.1] 6.1s
+#     mv T 48 AC 6 C 6; lamL/kappa-1 = -45.34
+#   it 8: log10 dk -94.56 target -95.05 inner -52.0 eps -49.31 res [-42.9 -53.6 -54.2] 6.5s
+#     mv T 48 AC 6 C 6; lamL/kappa-1 = -46.92
+#   it 9: log10 dk -94.61 target -95.05 inner -52.0 eps -49.36 res [-45.3 -53.7 -54.2] 6.4s
+#     mv T 42 AC 6 C 6; lamL/kappa-1 = -42.31
+#   it 10: log10 dk -94.66 target -95.05 inner -52.0 eps -49.40 res [-40.2 -53.7 -54.3] 6.0s
+#     mv T 42 AC 6 C 6; lamL/kappa-1 = -42.69
+#   it 11: log10 dk -94.70 target -95.05 inner -52.0 eps -49.44 res [-40.3 -53.7 -54.3] 6.0s
+#     mv T 48 AC 6 C 6; lamL/kappa-1 = -46.25
+#   it 12: log10 dk -94.75 target -95.05 inner -52.0 eps -49.47 res [-44.2 -53.8 -54.3] 6.5s
+#     mv T 48 AC 6 C 6; lamL/kappa-1 = -46.17
+#   it 13: log10 dk -94.79 target -95.05 inner -52.0 eps -49.50 res [-44.2 -53.8 -54.3] 6.6s
+#     mv T 48 AC 6 C 6; lamL/kappa-1 = -46.15
+#   it 14: log10 dk -94.83 target -95.05 inner -52.0 eps -49.53 res [-44.1 -53.8 -54.4] 6.4s
+#     mv T 48 AC 6 C 6; lamL/kappa-1 = -46.15
+#   it 15: log10 dk -94.88 target -95.05 inner -52.0 eps -49.56 res [-44.1 -53.8 -54.4] 6.5s
+#     mv T 48 AC 6 C 6; lamL/kappa-1 = -46.16
+#   it 16: log10 dk -94.92 target -95.04 inner -52.0 eps -49.59 res [-44.2 -53.9 -54.4] 6.0s
+#     mv T 48 AC 6 C 6; lamL/kappa-1 = -46.19
+#   it 17: log10 dk -94.97 target -95.04 inner -52.0 eps -49.62 res [-44.2 -53.9 -54.4] 5.8s
+#     mv T 48 AC 6 C 6; lamL/kappa-1 = -46.21
+#   it 18: log10 dk -95.02 target -95.04 inner -52.0 eps -49.65 res [-44.3 -53.9 -54.4] 6.3s
+#     mv T 48 AC 6 C 6; lamL/kappa-1 = -46.21
+#   it 19: log10 dk -95.06 target -95.04 inner -52.0 eps -49.67 res [-44.4 -53.9 -54.5] 6.6s
+#     mv T 48 AC 6 C 6; lamL/kappa-1 = -46.17
+#   it 20: log10 dk -95.11 target -95.04 inner -52.0 eps -49.70 res [-44.4 -53.9 -54.5] 6.4s
+# checkpoint chi=492 -> runs/vumps_l8.ckpt (53.0 MB)
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -11.75
+#   it 1: log10 dk 0.00 target -145.00 inner -8.0 eps -47.80 res [-10.0 -51.9 -52.1] 4.2s
+#     mv T 48 AC 6 C 6; lamL/kappa-1 = -44.50
+#   it 2: log10 dk -94.61 target -97.08 inner -50.8 eps -49.33 res [-42.4 -53.1 -53.1] 7.6s
+#     mv T 48 AC 6 C 6; lamL/kappa-1 = -44.77
+#   it 3: log10 dk -96.73 target -97.07 inner -52.3 eps -50.51 res [-43.0 -54.5 -54.5] 7.0s
+#     mv T 48 AC 6 C 6; lamL/kappa-1 = -48.26
+#   it 4: log10 dk -97.45 target -97.07 inner -53.0 eps -51.27 res [-45.9 -55.2 -55.6] 7.0s
+#     mv T 48 AC 6 C 6; lamL/kappa-1 = -45.83
+#   it 5: log10 dk -97.75 target -97.07 inner -53.0 eps -51.61 res [-44.0 -55.7 -56.3] 7.2s
+# checkpoint chi=531 -> runs/vumps_l8.ckpt (61.8 MB)
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -12.13
+#   it 1: log10 dk 0.00 target -145.00 inner -8.0 eps -49.22 res [-10.9 -53.4 -53.7] 4.7s
+#     mv T 48 AC 6 C 6; lamL/kappa-1 = -44.83
+#   it 2: log10 dk -97.09 target -98.94 inner -52.2 eps -50.54 res [-42.7 -54.4 -54.5] 8.1s
+#     mv T 48 AC 6 C 6; lamL/kappa-1 = -46.06
+#   it 3: log10 dk -98.00 target -98.93 inner -53.5 eps -50.94 res [-43.7 -55.2 -55.6] 8.2s
+#     mv T 48 AC 6 C 6; lamL/kappa-1 = -46.69
+#   it 4: log10 dk -98.34 target -98.93 inner -53.9 eps -51.18 res [-44.3 -55.4 -56.0] 8.1s
+#     mv T 48 AC 6 C 6; lamL/kappa-1 = -47.23
+#   it 5: log10 dk -98.62 target -98.93 inner -54.0 eps -51.38 res [-44.4 -55.6 -56.2] 8.2s
+#     mv T 48 AC 6 C 6; lamL/kappa-1 = -47.29
+#   it 6: log10 dk -98.88 target -98.93 inner -54.0 eps -51.55 res [-45.1 -55.8 -56.4] 8.1s
+#     mv T 48 AC 6 C 6; lamL/kappa-1 = -48.94
+#   it 7: log10 dk -99.12 target -98.93 inner -54.0 eps -51.72 res [-47.2 -55.9 -56.5] 8.3s
+#     mv T 48 AC 6 C 6; lamL/kappa-1 = -47.92
+#   it 8: log10 dk -99.35 target -98.93 inner -54.0 eps -51.87 res [-45.6 -56.0 -56.7] 8.4s
+# checkpoint chi=573 -> runs/vumps_l8.ckpt (71.9 MB)
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -11.89
+#   it 1: log10 dk 0.00 target -145.00 inner -8.0 eps -49.51 res [-10.5 -53.7 -53.9] 5.6s
+#     mv T 48 AC 6 C 6; lamL/kappa-1 = -44.38
+#   it 2: log10 dk -98.02 target -100.91 inner -52.5 eps -50.99 res [-42.6 -54.8 -54.8] 9.5s
+#     mv T 48 AC 6 C 6; lamL/kappa-1 = -45.38
+#   it 3: log10 dk -100.29 target -100.91 inner -54.0 eps -52.22 res [-42.8 -56.2 -56.2] 9.5s
+#     mv T 48 AC 6 C 6; lamL/kappa-1 = -46.13
+#   it 4: log10 dk -101.47 target -100.91 inner -55.0 eps -53.19 res [-44.2 -57.1 -57.4] 9.6s
+#     mv T 48 AC 6 C 6; lamL/kappa-1 = -46.67
+#   it 5: log10 dk -101.95 target -100.91 inner -55.0 eps -53.83 res [-44.6 -57.8 -58.3] 9.5s
+# checkpoint chi=619 -> runs/vumps_l8.ckpt (84.0 MB)
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -12.27
+#   it 1: log10 dk 0.00 target -145.00 inner -8.0 eps -51.22 res [-11.1 -55.4 -55.7] 6.5s
+#     mv T 48 AC 6 C 6; lamL/kappa-1 = -44.41
+#   it 2: log10 dk -101.10 target -103.07 inner -54.2 eps -52.63 res [-43.1 -56.5 -56.6] 11.3s
+#     mv T 48 AC 6 C 6; lamL/kappa-1 = -48.34
+#   it 3: log10 dk -102.19 target -103.06 inner -55.6 eps -53.16 res [-46.1 -57.3 -57.8] 11.2s
+#     mv T 48 AC 6 C 6; lamL/kappa-1 = -45.99
+#   it 4: log10 dk -102.61 target -103.06 inner -56.0 eps -53.45 res [-44.2 -57.6 -58.3] 11.2s
+#     mv T 48 AC 6 C 6; lamL/kappa-1 = -48.21
+#   it 5: log10 dk -102.95 target -103.06 inner -56.0 eps -53.68 res [-45.5 -57.8 -58.5] 11.2s
+#     mv T 48 AC 6 C 6; lamL/kappa-1 = -48.36
+#   it 6: log10 dk -103.25 target -103.06 inner -56.0 eps -53.88 res [-46.6 -58.0 -58.7] 11.2s
+#     mv T 48 AC 6 C 6; lamL/kappa-1 = -47.56
+#   it 7: log10 dk -103.53 target -103.06 inner -56.0 eps -54.05 res [-44.8 -58.2 -58.9] 11.2s
+# checkpoint chi=669 -> runs/vumps_l8.ckpt (98.1 MB)
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -12.01
+#   it 1: log10 dk 0.00 target -145.00 inner -8.0 eps -51.53 res [-10.7 -55.8 -56.0] 7.8s
+#     mv T 54 AC 6 C 6; lamL/kappa-1 = -48.55
+#   it 2: log10 dk -102.05 target -105.08 inner -54.5 eps -53.00 res [-46.9 -56.9 -56.8] 14.2s
+#     mv T 54 AC 6 C 6; lamL/kappa-1 = -49.36
+#   it 3: log10 dk -104.35 target -105.08 inner -56.0 eps -54.25 res [-47.1 -58.2 -58.3] 14.2s
+#     mv T 48 AC 6 C 6; lamL/kappa-1 = -47.10
+#   it 4: log10 dk -105.64 target -105.08 inner -57.0 eps -55.26 res [-45.4 -59.2 -59.5] 13.3s
+#     mv T 54 AC 6 C 6; lamL/kappa-1 = -50.70
+#   it 5: log10 dk -106.14 target -105.08 inner -57.0 eps -55.97 res [-48.5 -59.9 -60.4] 14.1s
+# checkpoint chi=723 -> runs/vumps_l8.ckpt (114.5 MB)
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -12.40
+#   it 1: log10 dk 0.00 target -145.00 inner -8.0 eps -53.24 res [-11.2 -57.4 -57.7] 9.2s
+#     mv T 54 AC 6 C 6; lamL/kappa-1 = -50.49
+#   it 2: log10 dk -105.15 target -107.08 inner -56.2 eps -54.63 res [-48.4 -58.5 -58.6] 17.0s
+#     mv T 54 AC 6 C 6; lamL/kappa-1 = -49.88
+#   it 3: log10 dk -106.26 target -107.07 inner -57.6 eps -55.13 res [-48.1 -59.3 -59.7] 16.8s
+#     mv T 48 AC 6 C 6; lamL/kappa-1 = -48.60
+#   it 4: log10 dk -106.72 target -107.07 inner -58.0 eps -55.43 res [-46.2 -59.6 -60.2] 15.9s
+#     mv T 54 AC 6 C 6; lamL/kappa-1 = -51.25
+#   it 5: log10 dk -107.08 target -107.07 inner -58.0 eps -55.68 res [-49.4 -59.8 -60.5] 16.9s
+#     mv T 48 AC 6 C 6; lamL/kappa-1 = -49.46
+#   it 6: log10 dk -107.39 target -107.07 inner -58.0 eps -55.88 res [-47.4 -60.0 -60.7] 15.8s
+# checkpoint chi=781 -> runs/vumps_l8.ckpt (133.6 MB)
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -11.75
+#   it 1: log10 dk 0.00 target -145.00 inner -8.0 eps -53.65 res [-10.3 -57.8 -58.1] 11.5s
+#     mv T 54 AC 6 C 6; lamL/kappa-1 = -48.61
+#   it 2: log10 dk -106.31 target -109.73 inner -56.7 eps -55.16 res [-46.9 -59.0 -58.9] 20.9s
+#     mv T 60 AC 6 C 6; lamL/kappa-1 = -51.46
+#   it 3: log10 dk -108.64 target -109.73 inner -58.2 eps -56.44 res [-49.3 -60.4 -60.4] 22.0s
+#     mv T 54 AC 6 C 6; lamL/kappa-1 = -53.15
+#   it 4: log10 dk -109.54 target -109.73 inner -59.4 eps -57.31 res [-50.8 -61.3 -61.7] 20.9s
+#     mv T 54 AC 6 C 6; lamL/kappa-1 = -53.97
+#   it 5: log10 dk -109.78 target -109.73 inner -59.4 eps -57.60 res [-51.0 -61.9 -62.5] 21.0s
+#     mv T 48 AC 6 C 6; lamL/kappa-1 = -50.21
+#   it 6: log10 dk -109.94 target -109.73 inner -59.4 eps -57.74 res [-47.8 -62.2 -62.9] 19.7s
+# checkpoint chi=859 -> runs/vumps_l8.ckpt (161.7 MB)
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -12.15
+#   it 1: log10 dk 0.00 target -145.00 inner -8.0 eps -55.24 res [-10.9 -59.4 -59.6] 14.4s
+#     mv T 54 AC 6 C 6; lamL/kappa-1 = -49.92
+#   it 2: log10 dk -109.39 target -112.30 inner -58.2 eps -56.65 res [-48.1 -60.6 -60.5] 26.2s
+#     mv T 54 AC 6 C 6; lamL/kappa-1 = -52.29
+#   it 3: log10 dk -111.23 target -112.29 inner -59.6 eps -57.63 res [-50.6 -61.7 -61.8] 26.0s
+#     mv T 60 AC 6 C 6; lamL/kappa-1 = -54.92
+#   it 4: log10 dk -112.08 target -112.29 inner -60.6 eps -58.29 res [-52.4 -62.4 -62.7] 27.6s
+#     mv T 54 AC 6 C 6; lamL/kappa-1 = -51.87
+#   it 5: log10 dk -112.64 target -112.29 inner -60.6 eps -58.79 res [-50.0 -62.9 -63.3] 26.1s
+#     mv T 60 AC 6 C 6; lamL/kappa-1 = -55.05
+#   it 6: log10 dk -113.06 target -112.29 inner -60.6 eps -59.18 res [-52.9 -63.3 -63.7] 27.4s
+# checkpoint chi=945 -> runs/vumps_l8.ckpt (195.6 MB)
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -11.85
+#   it 1: log10 dk 0.00 target -145.00 inner -8.0 eps -56.93 res [-10.6 -61.1 -61.3] 18.3s
+#     mv T 60 AC 6 C 6; lamL/kappa-1 = -53.43
+#   it 2: log10 dk -112.67 target -114.95 inner -59.9 eps -58.51 res [-51.5 -62.3 -62.2] 34.6s
+#     mv T 60 AC 6 C 6; lamL/kappa-1 = -54.36
+#   it 3: log10 dk -114.21 target -114.94 inner -61.5 eps -59.37 res [-52.3 -63.3 -63.7] 34.6s
+#     mv T 60 AC 6 C 6; lamL/kappa-1 = -53.91
+#   it 4: log10 dk -114.59 target -114.94 inner -62.0 eps -59.70 res [-51.8 -63.8 -64.6] 34.6s
+#     mv T 60 AC 6 C 6; lamL/kappa-1 = -55.61
+#   it 5: log10 dk -114.83 target -114.94 inner -62.0 eps -59.90 res [-53.3 -64.1 -64.9] 34.7s
+#     mv T 60 AC 6 C 6; lamL/kappa-1 = -55.23
+#   it 6: log10 dk -115.02 target -114.94 inner -62.0 eps -60.05 res [-52.4 -64.2 -65.0] 34.8s
+#     mv T 54 AC 6 C 6; lamL/kappa-1 = -54.13
+#   it 7: log10 dk -115.17 target -114.94 inner -62.0 eps -60.17 res [-51.8 -64.3 -65.1] 32.8s
+# checkpoint chi=1040 -> runs/vumps_l8.ckpt (236.9 MB)
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -11.98
+#   it 1: log10 dk 0.00 target -145.00 inner -8.0 eps -57.47 res [-10.6 -61.7 -62.0] 23.1s
+#     mv T 60 AC 6 C 6; lamL/kappa-1 = -53.47
+#   it 2: log10 dk -113.93 target -117.64 inner -60.5 eps -58.94 res [-51.7 -62.8 -62.8] 43.6s
+#     mv T 60 AC 6 C 6; lamL/kappa-1 = -52.94
+#   it 3: log10 dk -116.20 target -117.63 inner -61.9 eps -60.16 res [-50.8 -64.1 -64.1] 43.6s
+#     mv T 60 AC 6 C 6; lamL/kappa-1 = -55.80
+#   it 4: log10 dk -117.06 target -117.63 inner -63.2 eps -60.92 res [-53.4 -65.0 -65.3] 43.7s
+#     mv T 60 AC 6 C 6; lamL/kappa-1 = -53.80
+#   it 5: log10 dk -117.41 target -117.63 inner -63.3 eps -61.28 res [-51.9 -65.5 -66.0] 43.6s
+#     mv T 60 AC 6 C 6; lamL/kappa-1 = -57.72
+#   it 6: log10 dk -117.68 target -117.63 inner -63.3 eps -61.52 res [-55.2 -65.7 -66.4] 44.2s
+#     mv T 54 AC 6 C 6; lamL/kappa-1 = -53.49
+#   it 7: log10 dk -117.91 target -117.63 inner -63.3 eps -61.72 res [-52.0 -65.9 -66.6] 41.5s
+# checkpoint chi=1144 -> runs/vumps_l8.ckpt (286.7 MB)
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -11.90
+#   it 1: log10 dk 0.00 target -145.00 inner -8.0 eps -59.30 res [-10.5 -63.4 -63.7] 29.0s
+#     mv T 60 AC 6 C 6; lamL/kappa-1 = -52.48
+#   it 2: log10 dk -117.47 target -120.30 inner -62.3 eps -60.67 res [-51.1 -64.6 -64.5] 54.7s
+#     mv T 66 AC 6 C 6; lamL/kappa-1 = -58.09
+#   it 3: log10 dk -118.96 target -120.30 inner -63.7 eps -61.44 res [-55.7 -65.5 -65.8] 57.7s
+#     mv T 66 AC 6 C 6; lamL/kappa-1 = -59.51
+#   it 4: log10 dk -119.53 target -120.30 inner -64.4 eps -61.90 res [-56.7 -66.0 -66.4] 57.8s
+#     mv T 72 AC 6 C 6; lamL/kappa-1 = -58.11
+#   it 5: log10 dk -119.92 target -120.30 inner -64.7 eps -62.24 res [-56.0 -66.3 -66.8] 60.5s
+#     mv T 66 AC 6 C 6; lamL/kappa-1 = -55.94
+#   it 6: log10 dk -120.20 target -120.30 inner -64.7 eps -62.51 res [-53.8 -66.6 -67.1] 57.7s
+#     mv T 66 AC 6 C 6; lamL/kappa-1 = -58.10
+#   it 7: log10 dk -120.41 target -120.30 inner -64.7 eps -62.72 res [-55.4 -66.8 -67.3] 57.7s
+#     mv T 60 AC 6 C 6; lamL/kappa-1 = -57.92
+#   it 8: log10 dk -120.59 target -120.30 inner -64.7 eps -62.90 res [-56.3 -67.0 -67.5] 54.8s
+# checkpoint chi=1258 -> runs/vumps_l8.ckpt (346.7 MB)
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -11.57
+#   it 1: log10 dk 0.00 target -145.00 inner -8.0 eps -60.77 res [-10.2 -64.9 -65.1] 37.0s
+#     mv T 60 AC 6 C 6; lamL/kappa-1 = -55.67
+#   it 2: log10 dk -120.43 target -123.03 inner -63.8 eps -62.37 res [-54.0 -66.0 -66.0] 69.6s
+#     mv T 72 AC 6 C 6; lamL/kappa-1 = -59.10
+#   it 3: log10 dk -122.24 target -123.03 inner -65.4 eps -63.39 res [-57.6 -67.3 -67.5] 76.7s
+#     mv T 66 AC 6 C 6; lamL/kappa-1 = -58.78
+#   it 4: log10 dk -122.78 target -123.03 inner -66.0 eps -63.90 res [-56.6 -67.9 -68.5] 73.0s
+#     mv T 60 AC 6 C 6; lamL/kappa-1 = -59.08
+#   it 5: log10 dk -123.11 target -123.02 inner -66.0 eps -64.21 res [-56.6 -68.3 -69.0] 69.4s
+#     mv T 60 AC 6 C 6; lamL/kappa-1 = -59.39
+#   it 6: log10 dk -123.37 target -123.02 inner -66.0 eps -64.44 res [-56.6 -68.5 -69.3] 69.4s
+# checkpoint chi=1384 -> runs/vumps_l8.ckpt (419.6 MB)
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -12.16
+#   it 1: log10 dk 0.00 target -145.00 inner -8.0 eps -61.62 res [-10.8 -65.8 -66.0] 46.9s
+#     mv T 66 AC 6 C 6; lamL/kappa-1 = -56.49
+#   it 2: log10 dk -122.21 target -125.78 inner -64.6 eps -63.08 res [-54.8 -67.0 -66.9] 92.4s
+#     mv T 72 AC 6 C 6; lamL/kappa-1 = -57.69
+#   it 3: log10 dk -124.54 target -125.78 inner -66.1 eps -64.33 res [-55.4 -68.3 -68.3] 97.4s
+#     mv T 66 AC 6 C 6; lamL/kappa-1 = -60.64
+#   it 4: log10 dk -125.73 target -125.78 inner -67.3 eps -65.31 res [-58.1 -69.3 -69.5] 92.6s
+#     mv T 66 AC 6 C 6; lamL/kappa-1 = -60.04
+#   it 5: log10 dk -126.17 target -125.78 inner -67.4 eps -65.94 res [-57.7 -70.0 -70.4] 92.6s
+#     mv T 60 AC 6 C 6; lamL/kappa-1 = -57.97
+#   it 6: log10 dk -126.46 target -125.78 inner -67.4 eps -66.27 res [-56.6 -70.4 -71.0] 88.0s
+# checkpoint chi=1522 -> runs/vumps_l8.ckpt (507.4 MB)
+#     mv T 6 AC 6 C 6; lamL/kappa-1 = -12.42
+#   it 1: log10 dk 0.00 target -145.00 inner -8.0 eps -63.40 res [-11.1 -67.5 -67.8] 59.7s
+#     mv T 66 AC 6 C 6; lamL/kappa-1 = -58.01
+#   it 2: log10 dk -125.62 target -128.51 inner -66.4 eps -64.71 res [-56.6 -68.7 -68.6] 117.6s
+#     mv T 66 AC 6 C 6; lamL/kappa-1 = -58.17
+#   it 3: log10 dk -126.97 target -128.51 inner -67.7 eps -65.37 res [-56.3 -69.5 -69.8] 117.6s
+#     mv T 66 AC 6 C 6; lamL/kappa-1 = -60.94
+#   it 4: log10 dk -127.46 target -128.51 inner -68.4 eps -65.76 res [-58.0 -70.0 -70.4] 117.6s
+#     mv T 66 AC 6 C 6; lamL/kappa-1 = -61.01
+#   it 5: log10 dk -127.77 target -128.51 inner -68.8 eps -66.04 res [-59.7 -70.2 -70.7] 117.8s
+#     mv T 66 AC 6 C 6; lamL/kappa-1 = -59.50
+#   it 6: log10 dk -127.99 target -128.51 inner -68.8 eps -66.25 res [-57.2 -70.4 -70.9] 117.6s
+#     mv T 66 AC 6 C 6; lamL/kappa-1 = -60.16
+#   it 7: log10 dk -128.17 target -128.51 inner -68.8 eps -66.42 res [-57.3 -70.6 -71.1] 117.6s
+#     mv T 66 AC 6 C 6; lamL/kappa-1 = -58.64
+#   it 8: log10 dk -128.31 target -128.51 inner -68.8 eps -66.56 res [-56.8 -70.7 -71.3] 117.7s
+#     mv T 72 AC 6 C 6; lamL/kappa-1 = -62.38
+#   it 9: log10 dk -128.43 target -128.51 inner -68.8 eps -66.67 res [-60.2 -70.9 -71.4] 123.3s
+#     mv T 72 AC 6 C 6; lamL/kappa-1 = -62.55
+#   it 10: log10 dk -128.53 target -128.51 inner -68.8 eps -66.77 res [-60.4 -70.9 -71.5] 123.4s
+#     mv T 72 AC 6 C 6; lamL/kappa-1 = -61.63
+#   it 11: log10 dk -128.63 target -128.51 inner -68.8 eps -66.86 res [-59.6 -71.0 -71.6] 123.2s
+# checkpoint chi=1674 -> runs/vumps_l8.ckpt (613.8 MB)
+# total 4386.1s

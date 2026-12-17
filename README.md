@@ -51,7 +51,11 @@ for it. `--checkpoint`/`--resume` save and load state; resuming may change
 precision. `--gpu 1` offloads large GEMMs, the Householder
 tridiagonalisation and the eigenvector back-transform to `gpu\mpgemm.dll`
 (path overridable with `HSQ_GPU_DLL`). Without the DLL everything runs on the
-CPU; the GPU and CPU paths gave identical κ in the cross-checks. Output is CSV, one row per size: κ, digits agreeing with Baxter and
+CPU; the GPU and CPU paths gave identical κ in the cross-checks.
+`--vumps 1` runs the VUMPS cross-check instead of CTMRG, with the same
+`--limbs`, `--sizes`, `--tol`, `--margin`, `--gpu`, `--checkpoint` and
+`--resume` options (`--kdim` sets the Krylov dimension, default 6). Output is
+CSV, one row per size: κ, digits agreeing with Baxter and
 with Chan–Rechnitzer, the smallest kept and largest dropped CTM eigenvalue,
 lower bound, and density. Stderr shows the time split per phase.
 
@@ -64,6 +68,9 @@ lower bound, and density. Stderr shows the time split per phase.
 | `src/gpu.rs`, `gpu/mpgemm.cu` | run-time-loaded CUDA kernels: multiprecision GEMM, tridiagonalisation matvec and rank-2 update (build with `gpu/build.bat`) |
 | `src/ctmrg.rs` | hard-square CTMRG step (expand, diagonalise, keep the n largest across both sectors, project), eq. (24) κ estimator, density, checkpoints |
 | `src/bound.rs` | Chan–Rechnitzer variational bound κ ≥ η/ξ by power iteration from the CTM fixed point |
+| `src/vumps.rs` | VUMPS cross-check: variational uniform MPS for the row transfer matrix in the same spin-sector form, restarted Arnoldi eigensolvers, bond expansion, checkpoints |
+| `scripts/vumps_proto.py` | f64 numpy prototype of the VUMPS equations |
+| `scripts/compare_vumps.py` | per-size comparison of VUMPS κ(χ) with CTMRG κ(n) and KAPPA.txt |
 | `scripts/analyze.py` | convergence fits, error law, time/RAM/disk projections |
 | `runs/` | CSV and logs of the runs quoted in RESULTS.md (checkpoints are git-ignored) |
 | `KAPPA.txt` | κ to 175 decimals |
