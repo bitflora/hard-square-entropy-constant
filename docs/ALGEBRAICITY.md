@@ -430,10 +430,14 @@ and b contains ∅. No proof of (L′) yet.
   expansion of (N ⊕ −N)G. It is the hard-core constraint on the new vertex's
   time pattern, and it is the only place where n odd enters.
 * *Uniform-weight step (proved).* If D² = cI (a cone at activity c), then
-  d(N′) = λ₊ⁿ d(N) + |λ₋|ⁿ(λ₊ⁿ/|λ₋|ⁿ − 1)·… In fact
-  d(N′) ≥ λ₊ⁿ·d(N) ≥ 0, where λ± = (1 ± √(1 + 4c))/2. So (D) is preserved
-  under joins with a weighted vertex. The open case is non-uniform weights:
-  links that are proper subcomplexes.
+  tr N′ⁿ = (λ₊ⁿ + λ₋ⁿ)·t, with t = tr Nⁿ, and ρ′ = λ₊ρ, where
+  λ± = (1 ± √(1 + 4c))/2. Since λ₋ < 0 and n is odd,
+  d(N′) = λ₊ⁿ·d(N) + |λ₋|ⁿ·t.
+  * If t ≥ 0, then d(N′) ≥ λ₊ⁿ·d(N) ≥ 0.
+  * If t < 0, then d(N′) = λ₊ⁿρⁿ − (λ₊ⁿ − |λ₋|ⁿ)·t > 0.
+
+  So (D) is preserved under joins with a weighted vertex. The open case is
+  non-uniform weights: links that are proper subcomplexes.
 
 **Adversarial tests of (L′)** (script section 7). None found a violation;
 the worst excess is −10⁻¹⁵ to −10⁻¹³, i.e. ≤ 0 to float precision.
