@@ -56,3 +56,6 @@
   Ind(C14) n=11: max_I ((M^n)_II - rho^n x_I^2)/(rho^n x_I^2) = -3.205e-11
   Ind(C14) n=13: max_I ((M^n)_II - rho^n x_I^2)/(rho^n x_I^2) =  2.858e-12
   Ind(C14) n=15: max_I ((M^n)_II - rho^n x_I^2)/(rho^n x_I^2) =  1.757e-13
+== 6. (L'): local inequality at nonempty faces, and at an added face along s ==
+  403 complexes, nonempty faces: worst relative excess 0.000e+00
+  1200 (complex, maximal face, s) triples: worst relative excess at the added face 0.000e+00

@@ -179,10 +179,60 @@ def section5():
                 print(f"  Ind(C{N}) n={n}: max_I ((M^n)_II - rho^n x_I^2)/(rho^n x_I^2) = {rel: .3e}")
 
 
+def local_excess(M, rows, ns=range(1, 22, 2)):
+    """max over n and k in rows of ((M^n)_kk - rho^n x_k^2) / (rho^n x_k^2)."""
+    w, U = np.linalg.eigh(M)
+    r = w / w[-1]
+    x0 = U[:, -1] ** 2
+    best = -np.inf
+    for n in ns:
+        rel = ((U ** 2) @ (r ** n) - x0) / x0
+        best = max(best, rel[rows].max())
+    return best
+
+
+def section6():
+    print("== 6. (L'): local inequality at nonempty faces, and at an added face along s ==")
+    random.seed(5)
+    cases = [("P12", ind_sets(*path(12))), ("C13", ind_sets(*cyc(13))), ("C14", ind_sets(*cyc(14)))]
+    for _ in range(60 if QUICK else 400):
+        V = random.randint(3, 12)
+        m = random.randint(1, 8)
+        sz = random.randint(1, max(1, V // 2))
+        D = downclose([sum(1 << x for x in random.sample(range(V), sz)) for _ in range(m)])
+        if 2 <= len(D) <= 1200:
+            cases.append(("rand", D))
+    worst = -np.inf
+    for _, fam in cases:
+        worst = max(worst, local_excess(mat(fam), list(range(1, len(fam)))))  # index 0 is the empty set
+    print(f"  {len(cases)} complexes, nonempty faces: worst relative excess {worst:.3e}")
+    random.seed(9)
+    worst = -np.inf
+    tot = 0
+    for _, fam in cases[:60]:
+        fs = set(fam)
+        maximal = [f for f in fam if f and all((f | (1 << b)) == f or (f | (1 << b)) not in fs for b in range(20))]
+        sigma = random.choice(maximal)
+        base = [f for f in sorted(fam) if f != sigma]
+        st = np.array(base + [sigma])
+        M = ((st[:, None] & st[None, :]) == 0).astype(float)
+        for s in np.linspace(0.05, 1, 20):
+            Ms = M.copy()
+            Ms[-1, :-1] *= s
+            Ms[:-1, -1] *= s
+            worst = max(worst, local_excess(Ms, [len(base)]))
+            tot += 1
+    print(f"  {tot} (complex, maximal face, s) triples: worst relative excess at the added face {worst:.3e}")
+
+
 if __name__ == "__main__":
+    if "--only6" in sys.argv:
+        section6()
+        sys.exit()
     section1()
     section2()
     section3()
     section4()
     if not QUICK:
         section5()
+    section6()

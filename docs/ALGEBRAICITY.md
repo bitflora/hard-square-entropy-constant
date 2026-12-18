@@ -360,3 +360,56 @@ statement about simplicial complexes with no hard-square specifics. It has
 no proof yet and no counterexample, and a search found no statement of it in
 the literature. The most promising route is the face-monotonicity of the
 defect, which held in every test.
+
+### 5b. The induction step, made precise
+
+Add one face σ ≠ ∅ to a complex Δ, keeping it a complex. Scale σ's row and
+column by s ∈ [0, 1]:
+M(s) = [[M_Δ, s·b], [s·bᵀ, 0]], with b = 1{J ∈ Δ : J ∩ σ = ∅}.
+At s = 0 the spectrum is that of M_Δ plus a 0; at s = 1 it is M_{Δ∪σ}.
+
+**Lemma (proved).**
+1. d/ds tr M(s)ⁿ = (2n/s)·(M(s)ⁿ)_{σσ} for every n.
+2. A simple eigenvalue ν with unit eigenvector x moves as dν/ds = 2ν x_σ²/s.
+   So positive eigenvalues only rise and negative ones only fall as the face
+   is switched on. Faces push the spectrum outward.
+3. Hence, for the defect d(s) = ρ(s)ⁿ − tr M(s)ⁿ:
+   d′(s) = (2n/s)·[ρⁿ x₀,σ² − (M(s)ⁿ)_{σσ}], where x₀ is the Perron vector.
+
+*Proof.* Let D be the projection onto σ. Then s·∂M/∂s = DM + MD, because
+M_{σσ} = 0. So d/ds tr Mⁿ = n·tr(Mⁿ⁻¹ ∂M/∂s) = (2n/s)(Mⁿ)_{σσ}. Hellmann–
+Feynman gives dν/ds = 2x_σ(bᵀx_Δ), and the σ-row of Mx = νx gives
+s·bᵀx_Δ = νx_σ. Finite differences agree to 6+ digits. ∎
+
+So (D) follows, by induction from Δ = {∅} (where d = 0), from:
+
+> **(L′)** For every complex Δ, every face σ that can be added, every
+> s ∈ (0, 1] and every odd n: (M(s)ⁿ)_{σσ} ≤ ρ(s)ⁿ·x₀,σ(s)².
+> Equivalently, the spectral measure of M(s) at σ, minus its Perron atom,
+> has nonpositive odd moments.
+
+For n = 1, (L′) is trivial because M_{σσ} = 0.
+
+**This explains §5's failed local inequality.** In Ind(C₁₄), the inequality
+(Mⁿ)_{II} ≤ ρⁿx_I² fails at n = 13 at exactly **one** of the 843 faces,
+namely I = ∅, which is never the face being added. Tests (section 6 of the
+script, odd n ≤ 21) found:
+
+* at the nonempty faces of 403 complexes, including Ind(P₁₂), Ind(C₁₃) and
+  Ind(C₁₄): no violation;
+* for 1200 triples (complex, removable maximal face σ, s ∈ [0.05, 1]),
+  (L′) at the added face: no violation.
+
+The worst relative excess is 0 to float precision (equality only in the
+limit n → ∞).
+
+**Where this leaves the proof.** The induction now needs one local, spectral
+fact. The resolvent at σ is
+((z − M(s))⁻¹)_{σσ} = 1/(z − s²·G_b(z)), with G_b(z) = bᵀ(z − M_Δ)⁻¹b.
+So (L′) is a statement about how this one-step continued fraction transforms
+the spectral measure of the vector b, which is the indicator of the induced
+subcomplex Δ[V∖σ]. The obvious inductive hypothesis, "non-top odd moments
+≤ 0 for indicators of subcomplexes", is false: b = e_∅ is exactly the ∅
+case above. So any proof has to use the extra structure that comes from σ
+being addable. Every facet τ = σ∖v lies in Δ, so b ≤ row_τ(M_Δ) entrywise,
+and b contains ∅. No proof of (L′) yet.
