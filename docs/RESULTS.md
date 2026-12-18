@@ -404,7 +404,9 @@ for 13–14 limbs.
   search over algebraic numbers of degree d and height H is meaningful while
   d·log10 H ≲ 110, and so are combinations of standard constants (π, log 2,
   Γ(1/4), Catalan's G, …). Chan–Rechnitzer's ISC attempt at 88 digits found
-  nothing.
+  nothing. Svoray (arXiv:2608.28332) proves necessary conditions on κ being
+  algebraic: it is not a quadratic unit, plus p-adic constraints on the degree.
+  These don't rule out a low-degree search (see LITERATURE.md).
 * **Done since:** 175 digits (§3b); VUMPS cross-check to n = 1674 (§3c);
   rotated-lattice CTMRG to n = 10 000, all 175 decimals from a second
   truncation (§3d).
