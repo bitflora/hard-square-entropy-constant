@@ -56,7 +56,10 @@ CPU; the GPU and CPU paths gave identical κ in the cross-checks.
 `--limbs`, `--sizes`, `--tol`, `--margin`, `--gpu`, `--checkpoint` and
 `--resume` options (`--kdim` sets the Krylov dimension, default 6).
 `--rot 1` runs CTMRG on the 45°-rotated lattice (diagonal corners, z = 1
-only), a check with a different truncation; it takes the same options. Pass an
+only), a check with a different truncation; it takes the same options. Its
+step peaks at about 2 n² records (~21 GB at n = 10 000, 768-bit). Set
+`HSQ_SPILL=path` to park F on disk during the eigen phase, and `HSQ_BLK` to set the
+projection block size (default 1024). Pass an
 explicit `--tol` (e.g. `--tol -145` at 512 bits) with any of these. Output is
 CSV, one row per size: κ, digits agreeing with Baxter and
 with Chan–Rechnitzer, the smallest kept and largest dropped CTM eigenvalue,

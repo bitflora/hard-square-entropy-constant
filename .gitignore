@@ -8,3 +8,4 @@ gpu/*.exp
 gpu/*.lib
 gpu/ptxas.log
 runs/*.stdout
+runs/*.spill

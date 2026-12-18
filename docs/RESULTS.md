@@ -81,8 +81,8 @@ different physics. VUMPS on the row transfer matrix was tried as a second
 method (§3c). It turns out to converge to the *same* fixed point as CTMRG at
 every n, so it checks the code and the n ≤ 1674 values but not the
 truncation error. CTMRG on the 45°-rotated lattice (§3d) does truncate a
-different object. It confirms the value to 127 decimals with a separate
-truncation path.
+different object. Run to n = 10 000 it confirms all 175 decimals along a
+separate truncation path.
 
 ## 3b. κ to 175 decimals
 
@@ -267,7 +267,7 @@ eigensolver, the stopping rule) is shared with `ctmrg.rs`.
 
 ### Production run to n = 1674
 
-512-bit, GPU GEMMs, the same 73 sizes as the axis CTMRG and VUMPS runs: 28 min
+512-bit, CPU only, the same 73 sizes as the axis CTMRG and VUMPS runs: 28 min
 in total, 6.5 min at n = 1674 (5 iterations of 78 s). Output:
 `runs/rot_l8.csv`, `.log`, plus `runs/rot_l8_cmp.txt` (`scripts/compare_rot.py`)
 and `runs/rot_l8_extrap.txt` (`scripts/rot_extrap.py`). A 384-bit run to
@@ -309,12 +309,54 @@ model, would break the ratio. This is the closest the project has to an
 independent check of the truncation.
 
 **What it does not.** The ratio ½ is empirical, not proven, so E(n) is not a
-bound. Decimals 128–175 still rest on the n = 10 000 axis run of §3b. Running
-`--rot 1` to n = 10 000 at 768-bit would give E with an error around 10⁻¹⁷⁸
-and check all 175 decimals. As written, the step holds about 3 n² records at
-its peak (F, R and two packed Gram matrices), about 31 GB at n = 10 000.
-That is too much for 32 GB without trimming. On per-iteration cost it should
-be roughly 1.3–1.5× the 6.5 h axis run.
+bound. Decimals 128–175 needed the larger run below.
+
+### Production run to n = 10 000
+
+The step was reorganised to hold about 2 n² records at its peak instead of
+3 n². F is scaled by √A in place to form the Gram matrices, then unscaled.
+The Grams and κ are cached, and F is spilled to disk (`HSQ_SPILL=file`) while
+the two eigenproblems run. Growth steps are padded with zero-weight states, and
+the projection P(a)ᵀ F' P(b) is done in place in row and column blocks
+(`HSQ_BLK`, default 1024). At 384 bits the new code reproduces the old run
+digit for digit, with the same iterations and splits.
+
+Resumed from the n = 1674 checkpoint with `--gpu 1` (`runs/rot_big.sh`).
+704-bit to n = 4980 took 0.9 h and 768-bit from 4980 to 10 000 took 5.5 h,
+**6.4 h** in total. n = 10 000 alone took 7 iterations and 2.6 h, about 1.4×
+the axis run's cost per iteration. Peak working set was **20.6 GB** at
+n = 10 000, logged every 30 s by `runs/rot_mem.ps1` into `runs/rot_mem.log`.
+That is 2.0 n² records of 104 bytes. Output: `runs/rot_l11.csv`, `runs/rot_l12.csv` and
+their `.log`s, `runs/rot_big_cmp.txt` and `runs/rot_big_extrap.txt`.
+
+| n | log10 (κ − κ_C) | log10 (κ − κ_R) | ratio | decimals of KAPPA.txt matched by R / C / E |
+|---|---|---|---|---|
+| 2000 | −129.30 | −129.60 | 0.4996 | 129 / 128 / 132 |
+| 2880 | −140.26 | −140.56 | 0.4997 | 140 / 139 / 143 |
+| 4150 | −151.65 | −151.96 | 0.4995 | 151 / 151 / 153 |
+| 4980 | −157.53 | −157.83 | 0.4998 | 157 / 157 / 160 |
+| 5980 | −163.50 | −163.80 | 0.4995 | 163 / 163 / 166 |
+| 7170 | −169.54 | −169.84 | 0.4998 | 169 / 169 / 172 |
+| 8300 | −174.57 | −174.97 | — | 174 / 174 / **175** |
+| 10000 | — | — | — | **175 / 175 / 175** |
+
+At n ≥ 8300 the differences fall below the 10⁻¹⁷⁵ truncation of KAPPA.txt,
+so the logs and ratios there are no longer meaningful. The comparison uses
+the 223-digit CSV values directly.
+
+* **All 175 decimals confirmed.** E(8300) already matches every decimal of
+  KAPPA.txt, and κ_R(10 000) alone matches all 175. E(8300) and E(10 000)
+  differ by 10⁻¹⁷⁷·⁹. κ_R(10 000) − κ_C(10 000) = 6.7·10⁻¹⁸², so on the
+  ½-ratio model the rotated value alone is good to about 10⁻¹⁸¹.
+* **Same pattern as to n = 1674.** The ratio stays in [0.4990, 0.4998] up to
+  n = 7170, where KAPPA.txt still resolves it. Sector splits match the axis
+  run at every size from 2000 to 10 000. κ_R increases monotonically, and
+  E stays below κ wherever KAPPA.txt resolves the sign.
+
+So decimals 128–175 now also rest on a second, differently truncated CTM, not
+on the axis run alone. Neither run gives a rigorous bound. The agreement
+holds because two different truncation paths share a limit at a stable 1 : 2
+error ratio.
 
 ## 4. Cost to go further (time and disk)
 
@@ -364,10 +406,8 @@ for 13–14 limbs.
   Γ(1/4), Catalan's G, …). Chan–Rechnitzer's ISC attempt at 88 digits found
   nothing.
 * **Done since:** 175 digits (§3b); VUMPS cross-check to n = 1674 (§3c);
-  rotated-lattice CTMRG to n = 1674, 127 decimals from a second truncation (§3d).
-* **Rotated CTMRG to n = 10 000:** would check decimals 128–175 through
-  E = 2κ_R − κ_C. It first needs the step's peak memory cut from about 3 n²
-  to 2 n² records (§3d).
+  rotated-lattice CTMRG to n = 10 000, all 175 decimals from a second
+  truncation (§3d).
 * **Precision cross-check at n = 10 000:** a 832-bit rerun would need
   L = 13 GPU kernels (register pressure) or a CPU run of days.
 * **OEIS A085850** could be updated with the Chan–Rechnitzer reference and
