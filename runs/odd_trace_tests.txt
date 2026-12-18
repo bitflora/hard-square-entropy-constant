@@ -59,3 +59,12 @@
 == 6. (L'): local inequality at nonempty faces, and at an added face along s ==
   403 complexes, nonempty faces: worst relative excess 0.000e+00
   1200 (complex, maximal face, s) triples: worst relative excess at the added face 0.000e+00
+== 7. (L') adversarial cases and the weighted recursive class ==
+  boundary of 6-simplex + top face: worst (L') excess -6.100e-16
+  boundary of 9-simplex + top face: worst (L') excess -1.167e-15
+  boundary of 12-simplex + top face: worst (L') excess -1.570e-15
+  Ind(C13) + edge {0,1}: worst (L') excess -5.497e-15
+  Ind(C14) + edge {0,1}: worst (L') excess -6.994e-16
+  Ind(C15) + edge {0,1}: worst (L') excess -5.224e-15
+  Ind(C16) + edge {0,1}: worst (L') excess -1.321e-15
+  400 weighted recursive matrices: worst (D) excess -1.443e-105, worst local excess at live non-root coords 0.000e+00

@@ -225,9 +225,59 @@ def section6():
     print(f"  {tot} (complex, maximal face, s) triples: worst relative excess at the added face {worst:.3e}")
 
 
+def lprime_path(fam, sigma, svals=(1e-3, 0.1, 0.3, 0.5, 0.7, 0.9, 1.0), ns=range(1, 40, 2)):
+    st = np.array(sorted(fam) + [sigma])
+    M = ((st[:, None] & st[None, :]) == 0).astype(float)
+    worst = -np.inf
+    for s in svals:
+        Ms = M.copy()
+        Ms[-1, :-1] *= s
+        Ms[:-1, -1] *= s
+        w, U = np.linalg.eigh(Ms)
+        r = w / w[-1]
+        c = U[-1, :] ** 2
+        for n in ns:
+            worst = max(worst, np.sum(c[:-1] * r[:-1] ** n) / c[-1])
+    return worst
+
+
+def section7():
+    print("== 7. (L') adversarial cases and the weighted recursive class ==")
+    for k in (6, 9, 12):  # boundary of a simplex + the full simplex: b = e_empty
+        fam = list(range((1 << k) - 1))
+        print(f"  boundary of {k}-simplex + top face: worst (L') excess {lprime_path(fam, (1 << k) - 1):.3e}")
+    for N in (13, 14, 15, 16):  # Ind(C_N) + an edge face: b = 1_{Ind(P_{N-2})}
+        print(f"  Ind(C{N}) + edge {{0,1}}: worst (L') excess {lprime_path(ind_sets(*cyc(N)), 0b11):.3e}")
+    A = np.array([[1.0, 1.0], [1.0, 0.0]])
+    rng = np.random.default_rng(0)
+    wD = wL = -np.inf
+    T = 80 if QUICK else 400
+    for _ in range(T):
+        N = np.array([[1.0]])
+        for _ in range(rng.integers(2, 10)):
+            m = N.shape[0]
+            mode = rng.integers(0, 3)
+            w = rng.random(m) if mode == 0 else ((rng.random(m) < 0.5).astype(float) if mode == 1 else rng.random(m) ** 3)
+            d = np.sqrt(np.concatenate([np.ones(m), w]))
+            N = d[:, None] * np.kron(A, N) * d[None, :]
+        ev, U = np.linalg.eigh(N)
+        r = ev / ev[-1]
+        x0 = U[:, -1] ** 2
+        live = x0 > 1e-10
+        live[0] = False
+        for n in range(1, 30, 2):
+            wD = max(wD, np.sum(r[:-1] ** n))
+            if live.any():
+                wL = max(wL, np.max((((U ** 2) @ (r ** n) - x0) / np.maximum(x0, 1e-300))[live]))
+    print(f"  {T} weighted recursive matrices: worst (D) excess {wD:.3e}, worst local excess at live non-root coords {wL:.3e}")
+
+
 if __name__ == "__main__":
     if "--only6" in sys.argv:
         section6()
+        sys.exit()
+    if "--only7" in sys.argv:
+        section7()
         sys.exit()
     section1()
     section2()
@@ -236,3 +286,4 @@ if __name__ == "__main__":
     if not QUICK:
         section5()
     section6()
+    section7()

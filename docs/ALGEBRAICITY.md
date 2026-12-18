@@ -413,3 +413,71 @@ subcomplex Δ[V∖σ]. The obvious inductive hypothesis, "non-top odd moments
 case above. So any proof has to use the extra structure that comes from σ
 being addable. Every facet τ = σ∖v lies in Δ, so b ≤ row_τ(M_Δ) entrywise,
 and b contains ∅. No proof of (L′) yet.
+
+### 5c. Attempt at (L′): proved identities, adversarial tests, dead ends
+
+**Proved identities** (exact; also checked numerically).
+
+* *Factorization through N ⊕ (−N).* Adding a vertex v with link weights
+  w ∈ [0, 1] (w = 1 on lk(v), 0 elsewhere, for a genuine complex) gives
+  N′ = [[N, ND], [DN, 0]] with D = diag(√w). Then
+  N′ = Y·(N ⊕ −N)·Yᵀ, where Y = [[I, 0], [D, D]]. This comes from
+  A = L·diag(1, −1)·Lᵀ (inclusion–exclusion). So the nonzero spectrum of N′
+  is that of G^{1/2}(N ⊕ −N)G^{1/2}, with G = YᵀY ⪰ 0.
+* *Word expansion.* With B = ND²:
+  tr N′ⁿ = Σ_{S ∈ Ind(C_n)} tr ∏_t (N if t ∉ S, B if t ∈ S).
+  The no-two-adjacent-B rule comes from the nilpotent 2×2 factor in the
+  expansion of (N ⊕ −N)G. It is the hard-core constraint on the new vertex's
+  time pattern, and it is the only place where n odd enters.
+* *Uniform-weight step (proved).* If D² = cI (a cone at activity c), then
+  d(N′) = λ₊ⁿ d(N) + |λ₋|ⁿ(λ₊ⁿ/|λ₋|ⁿ − 1)·… In fact
+  d(N′) ≥ λ₊ⁿ·d(N) ≥ 0, where λ± = (1 ± √(1 + 4c))/2. So (D) is preserved
+  under joins with a weighted vertex. The open case is non-uniform weights:
+  links that are proper subcomplexes.
+
+**Adversarial tests of (L′)** (script section 7). None found a violation;
+the worst excess is −10⁻¹⁵ to −10⁻¹³, i.e. ≤ 0 to float precision.
+
+* *Small-s limit.* As s → 0, (L′) reduces to
+  bᵀM^{m}b ≤ ρ^{m}(b·u₀)² for odd m. The ∅-type failure would need
+  b = e_∅. That happens for Δ = ∂(simplex), σ = the simplex; tested for
+  k = 2…12 vertices, no violation.
+* *Ind(C_n) plus an edge face {i, i+1}.* This is the only kind of face that
+  can be added to Ind(C_n); there b = 1_{Ind(P_{n−2})}. Tested for
+  n = 5…16, at s ∈ [10⁻³, 1], for odd n ≤ 39.
+* *Grids Ind(3×3), Ind(3×4), Ind(4×4)* plus edge faces.
+* *Weighted recursive class 𝒦.* Start from [1] and apply N ↦ Y(N ⊕ −N)Yᵀ
+  with arbitrary real weights w ∈ [0, 1]. This class contains all complexes.
+  Over 400 random members, (D) holds, and the local inequality holds at
+  every live non-root coordinate.
+
+So the natural fully continuous statement is:
+
+> **(K)** For every N ∈ 𝒦 and odd n: tr Nⁿ ≤ ρⁿ. Moreover
+> (Nⁿ)_{kk} ≤ ρⁿ x_k² at every coordinate except the root.
+
+By Lemma 5b, the "local" half of (K) at the new coordinates implies the
+"trace" half for the next level.
+
+**Dead ends.**
+
+* *FKG.* For bipartite H (which covers P_N), the time chain of the hard-core
+  model is antimonotone in the sublattice-flipped order. So every increasing
+  f has Cov(f(X₀), f(X_n)) ≤ 0 for odd n. That controls the odd moments
+  of increasing vectors only. The trace would need the identity on 1^⊥ to
+  be a positive combination of (centered increasing)⊗(centered increasing),
+  and that already fails for P₂: Ind(P₂) is a 3-chain in the flipped order,
+  and nested up-sets are positively correlated.
+* *Seam decorrelation.* For C_n □ P_N with n odd, the seam constraints are
+  decreasing on A-rows and increasing on B-rows. Harris gives
+  i(odd) ≤ i(A-seam)·i(B-seam)/i(free). In the additive approximation this
+  reduces back to the same inequality, so it is circular.
+* *Cylinder superadditivity* λ₀(T_n)λ₀(T_m) ≤ λ₀(T_{n+m}). It is plausible
+  for n, m odd but false for n, m even, so it cannot be iterated to the limit.
+
+**Status.** The chain (K)/(L′) ⇒ (D) ⇒ (G) ⇒ a₂(n) < κ^{n²} for odd n is
+complete apart from (L′). (L′) survives every adversarial family tried. The
+reformulation most likely to admit a proof is the resolvent form,
+((z − M(s))⁻¹)_{σσ} = 1/(z − s²G_b(z)), together with the word expansion
+above. It needs a positivity statement about how a one-step continued
+fraction acts on spectral measures of the special vectors b.
