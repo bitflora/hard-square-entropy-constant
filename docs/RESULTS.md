@@ -399,14 +399,12 @@ for 13–14 limbs.
 
 ## 5. Not done yet / next steps
 
-* **PSLQ / integer-relation search.** No arbitrary-precision PSLQ is installed
-  here (no mpmath or PARI, and nothing was downloaded). With 120 digits, a
-  search over algebraic numbers of degree d and height H is meaningful while
-  d·log10 H ≲ 110, and so are combinations of standard constants (π, log 2,
-  Γ(1/4), Catalan's G, …). Chan–Rechnitzer's ISC attempt at 88 digits found
-  nothing. Svoray (arXiv:2608.28332) proves necessary conditions on κ being
-  algebraic: it is not a quadratic unit, plus p-adic constraints on the degree.
-  These don't rule out a low-degree search (see LITERATURE.md).
+* **Integer-relation search: done**, see [ALGEBRAICITY.md](ALGEBRAICITY.md). FLINT LLL on the
+  175 digits rules out κ algebraic of degree D with naive height < H_D, for
+  example H_2 = 10^56.8, H_10 = 10^14.6, H_40 = 10^2.5. Combined with Svoray
+  (arXiv:2608.28332) and exact torus counts: his exceptional set E_2 has no even
+  elements (proof) and no element ≤ 30. If it is non-empty, deg κ ≥ 20.
+  Combinations with π, log 2, Γ(1/4), … were not tried.
 * **Done since:** 175 digits (§3b); VUMPS cross-check to n = 1674 (§3c);
   rotated-lattice CTMRG to n = 10 000, all 175 decimals from a second
   truncation (§3d).

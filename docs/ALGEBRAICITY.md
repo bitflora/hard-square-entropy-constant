@@ -1,0 +1,269 @@
+# Is κ algebraic? Svoray (arXiv:2608.28332) and our numerics
+
+Date: 2026-12-18. Paper: Y. Svoray, *The algebraicity problem for hard-core
+entropy constants on the discrete hypertori*, arXiv:2608.28332 v2 (Sep 2026).
+All 33 pages were read: §1–4 from the HTML, §5 from the PDF text.
+
+Scripts: [`scripts/torus_counts.py`](../scripts/torus_counts.py) (exact
+torus counts), [`scripts/algebraic_tests.py`](../scripts/algebraic_tests.py)
+(the tests below). Output: [`runs/torus_a2.csv`](../runs/torus_a2.csv),
+[`runs/algebraic_tests.txt`](../runs/algebraic_tests.txt).
+
+## Short answer
+
+The question is still open. No finite computation can show κ is
+transcendental, and the paper gives no route by which one could. What we did
+establish:
+
+1. **A proof (elementary, any d):** for every even n, a_d(n) > κ_d^{n^d}.
+   So Svoray's exceptional set E_d = {n : a_d(n) = κ_d^{n^d}} contains no even
+   number. This settles half of the case analysis his §5 leaves open: the
+   whole p = 2 branch (Prop 5.5(2), Thm 5.9(3) for p = 2) is vacuous. It also
+   closes the gap in his Thm 1.1(b) along even n.
+2. **Rigorous, from exact counts:** a_2(n) ≠ κ^{n²} for all n ≤ 19. This uses
+   the exact integers a_2(n) and only the 18 rigorously known decimals of κ.
+   **Numerical (our 175 digits):** E_2 ∩ [1, 30] = ∅.
+3. **Numerical:** κ is not a root of any integer polynomial of degree D with
+   coefficients below H_D. The bound ranges from H_2 = 10^56.8 to
+   H_10 = 10^14.6 and H_40 = 10^2.5 (table below). Svoray proves only that κ
+   is not a quadratic unit; this table excludes all quadratic irrationals of
+   height < 10^56.
+4. **Combined with Svoray §5:** if E_2 ≠ ∅, then deg κ ≥ 20. If E_2 contains
+   a prime power p^k with p ≤ 19, then deg κ = p^{2k} ≥ 7⁴ = 2401.
+5. **Conjecture, strongly supported:** for odd n ≥ 3,
+   a_2(n) < λ₀(n)^n < κ^{n²}, where λ₀(n) is the top eigenvalue of the
+   width-n periodic transfer matrix. Together with (1) this would give
+   E_2 = ∅. Then all of Svoray's §5 is vacuous for hard squares, and his
+   Thm 4.15 applies at every n.
+
+The paper's two transcendence criteria (Cor 4.16) do not hold for κ, at
+least numerically, so this route cannot prove transcendence. See the last
+section.
+
+## What the paper proves (d = 2 specialisations)
+
+a_d(n) is the number of independent sets of the torus (Z/nZ)^d. For n = 2 the
+torus is Q_d, with single edges; for d = 2 that is the 4-cycle, so a_2(2) = 7.
+κ_d is the limit of a_d(n)^{1/n^d}, the same as for the open grid. In the
+results below, "conditional" means the result assumes κ_d is algebraic.
+
+* **Thm 2.6:** |n^{−d} log a_d(n) − log κ_d| ≤ d log 2 / n. Also
+  κ^{n^d} 2^{−d n^{d−1}} ≤ a_d(n) ≤ κ^{(n+1)^d}.
+* **Prop 2.13, 2.15:** a_d(n) = tr M_d(n)^n, where M_d(n) is the transfer
+  matrix of the (d−1)-torus. Also λ_d(n)^{1/n^{d−1}} → κ_d.
+* **Thm 3.4 (Gauss/Dwork-type congruences):** a_d(p) ≡ 1 (mod p) and
+  a_d(p^k) ≡ a_d(p^{k−1}) (mod p^k). So a_d(p^k) has a p-adic limit
+  κ_d^{(p)} ∈ 1 + pZ_p (Prop 4.1). A prime p is *tame* if
+  ν_p(a_d(p^k) − 1) is constant in k. ν_p(a_d(p) − 1) = 1 implies tame. p = 2
+  and 3 are always tame (Cor 3.24).
+* **Prop 3.15:** the zeta function ∏(1 − x^n)^{−N_d(n)} has radius of
+  convergence 0 for d ≥ 2.
+* **Thm 4.15 (conditional; deg κ = D, height h₀):** for n ∉ E_d,
+  −n^{−d} log|a_d(n) − κ^{n^d}| ≤ D(log 2 + h₀) + D log 2 / n^d, and
+  deg a_d(n)^{1/n^d} ≥ (log n − log(2√3 d log 2)) / (D(h₀ + 2 log 2)).
+  Both are Liouville-type inequalities.
+* **Cor 4.16:** if a_d(n) ≠ κ^{n^d} for all n, and either the quantity
+  −n^{−d} log|a_d(n) − κ^{n^d}| tends to ∞ or deg a_d(n)^{1/n^d} stays
+  bounded, then κ_d is transcendental.
+* **§5, conditional, on E_d:**
+  * Prop 5.3: gcd(E_d) > 1.
+  * Prop 5.5: E_d contains at most ν_p(a_d(p) − 1) powers of a tame odd p,
+    and at most one power of 2.
+  * Thm 5.9: if p^k ∈ E_d, then D is a power of p. For p = 2 or 3,
+    D = p^{kd}.
+  * Thm 5.11: if p^k ∈ E_d, then κ ≡ 1 mod every prime above p.
+  * Cor 5.13–5.15: if p^k ∈ E_d, then p ≤ |N(κ − 1)| and
+    f ≡ (x − 1)^D (mod p).
+  * Prop 5.17: if κ_d is a unit, then E_d = ∅. If κ_d is a quadratic unit,
+    then d = 1. This is the content of "κ_d is not a quadratic unit".
+  * Props 5.20–5.21 cover Pisot and Salem numbers.
+* The paper states that whether κ_d is algebraic for d ≥ 2 stays open. It
+  says nothing about the sign of a_d(n) − κ^{n^d}, and it lists no a_2(n)
+  beyond n = 3.
+
+Small issues found in the paper:
+
+* The display in Prop 3.26 gives orb_1, but its proof derives p·orb_1.
+* Step 7 of the Thm 2.6 proof uses an undefined m.
+* Thm 1.1(b), deg → ∞, only follows from Thm 4.15(2) for n ∉ E_d. The result
+  below repairs this along even n.
+
+## 1. Theorem: a_d(n) > κ_d^{n^d} for every even n ≥ 2
+
+Write i(G) for the number of independent sets of G. C_n is the n-cycle, with
+C_2 = K_2 (Svoray's convention), and P_m is the path on m vertices. For a
+finite graph H, S_H is the symmetric 0/1 matrix on Ind(H) with
+S_H[I, J] = 1 iff I ∩ J = ∅. This is the transfer matrix of H × (path).
+
+**(a) Cyclic trace bound.** For even n ≥ 2 and nonempty H,
+i(C_n × H) = tr S_H^n > μ(H)^n, where μ(H) is the largest eigenvalue of S_H.
+The identity is the usual transfer-matrix count. For n = 2 it holds because
+S_H is a symmetric 0/1 matrix, so tr S_H² is the sum of its entries.
+S_H is real symmetric, so tr S_H^n = Σ μ_i^n ≥ μ^n because n is even. The
+inequality is strict for this reason: for v ∈ H, the principal 2×2 submatrix
+on {∅, {v}} is [[1,1],[1,0]], which has a negative eigenvalue. By Cauchy
+interlacing S_H has a negative eigenvalue μ_−, and μ_−^n > 0.
+
+**(b)** μ(H) = lim_N i(H × P_N)^{1/N}. This holds by Perron–Frobenius: S_H is
+irreducible and has S[∅,∅] = 1, so it is primitive.
+
+**(c) Boxes.** i(P_{m₁} × … × P_{m_d}) ≥ κ_d^{m₁⋯m_d}. To see this, tile a
+cube of side s = k·m₁⋯m_d by copies of the box. Deleting the edges between
+copies can only increase the count, so b_d(s) ≤ i(box)^{s^d/|box|}. Then let
+k → ∞; this is Svoray's Step 5 argument, extended from cubes to boxes.
+
+**(d) Induction.** Let X = C_n^j × P_{m_{j+1}} × … × P_{m_d} with n even. We
+show i(X) ≥ κ_d^{|X|} by induction on j. The case j = 0 is (c). For j ≥ 1,
+write X = C_n × H. Then
+i(X) ≥ μ(H)^n = (lim_N i(H × P_N)^{1/N})^n ≥ κ^{n|H|},
+by (a), (b) and the induction hypothesis applied to H × P_N, which has j − 1
+cyclic factors. For j = d, the last application of (a) is strict:
+**a_d(n) > κ_d^{n^d}.** ∎
+
+For d = 1 this is L_n = φ^n + ψ^n > φ^n. The inequality
+κ_d ≤ a_d(n)^{1/n^d} for even n is the standard "even torus" upper bound (a
+transfer-matrix or reflection-positivity fact), so it is probably known. What
+is new here is the use: it settles Svoray's E_d on the even integers.
+
+**Consequences for the paper.**
+
+* E_d ⊂ odd integers for every d. So the common prime of Prop 5.3 is odd.
+* No 2^k lies in E_d. Prop 5.5(2) and the p = 2 case of Thm 5.9(3) are
+  vacuous.
+* Thm 4.15(2) applies to every even n, so deg a_d(2m)^{1/(2m)^d} → ∞ if κ_d
+  is algebraic. This is Thm 1.1(b) along even n.
+* The lower bound in Thm 2.6(1) improves to a_d(n) ≥ κ^{n^d} for even n. Then
+  0 < n^{−d} log a_d(n) − log κ_d ≤ ((1 + 1/n)^d − 1) log κ_d.
+
+## 2. Exact torus counts a_2(n), n ≤ 19
+
+Computed as tr T_n^n, where T_n is the transfer matrix on Ind(C_n), of size
+equal to the Lucas number L_n. The arithmetic is modulo 11–13 primes of
+about 20 bits each, with float64 BLAS, recombined by CRT. n = 19 takes 3 min.
+Brute force over all 2^{n²} subsets agrees for n = 2…5. Svoray's congruences
+hold:
+
+* a_2(p) ≡ 1 (mod p) for every p ≤ 19.
+* a_2(4) ≡ a_2(2) (mod 4), a_2(8) ≡ a_2(4) (mod 8),
+  a_2(16) ≡ a_2(8) (mod 16), and a_2(9) ≡ a_2(3) (mod 9).
+* a_2(5) ≡ 6 (mod 25), as Prop 3.25 predicts.
+
+```
+ n  a_2(n)                                                            eps_n = a_2(n)/κ^{n²} − 1
+ 1  2                                                                  +3.306e-01
+ 2  7                                                                  +3.715e-01
+ 3  34                                                                 −1.316e-01
+ 4  743                                                                +9.502e-02
+ 5  25531                                                              −3.895e-02
+ 6  2406862                                                            +2.430e-02
+ 7  464483559                                                          −1.076e-02
+ 8  213256442503                                                       +6.093e-03
+ 9  215560806324388                                                    −2.835e-03
+10  498819827260367617                                                 +1.512e-03
+11  2590618817013278596997                                             −7.233e-04
+12  30496896080418683388380966                                         +3.726e-04
+13  809724336154415150287031740151                                     −1.807e-04
+14  48609694845429192825410114233405807                                +9.122e-05
+15  6589876632329358971395398453738256596574                           −4.453e-05
+16  2018670118781080042934952855192359574137313799                     +2.220e-05
+17  1396869495502234652346437040112694725045491771687857               −1.086e-05
+18  2183803065364556860388163846307080855260586004622618563408         +5.374e-06
+19  7712698030042674067107727816310797801482842162595818856783532983   −2.631e-06
+```
+
+ε_n alternates strictly in sign, and |ε_{n+2}/ε_n| → 0.242, so ε_n ≈ 2·(−0.492)^n.
+The even-n signs are the theorem above. For odd n ≤ 19, |ε_n| ≥ 2.6·10⁻⁶,
+while the 18 rigorous decimals of κ (Chan–Rechnitzer bounds) fix κ^{n²} to
+relative error < 10⁻¹⁵. So **a_2(n) ≠ κ^{n²} for n ≤ 19 is rigorous.**
+
+**Integer powers.** Using our 175 digits, κ^m is at least 2.75·10⁻⁵ from the
+nearest integer for every m ≤ 939. Any n ∈ E_2 would need κ^{n²} = a_2(n) ∈ Z,
+so **E_2 ∩ [1, 30] = ∅** (numerical). The minimum falls at m = 289 = 17². That
+is a coincidence: κ^{289} ≈ 10^{51} and is not close to a_2(17).
+
+**Where the alternation comes from.** Write a_2(n) = λ₀^n (1 + Σ_{i≥1} (λ_i/λ₀)^n)
+for T_n. Dense eigenvalues for n ≤ 18 show the following.
+
+| n | λ₀^{1/n}/κ − 1 | λ_min/λ₀ (mult.) | λ₁/λ₀ |
+|---|---|---|---|
+| 16 | +4.32e-08 | −0.47910 (1) | 0.217 |
+| 17 | −1.89e-08 | −0.46856 (2) | 0.210 |
+| 18 | +8.28e-09 | −0.47910 (1) | 0.220 |
+
+Two terms contribute with the same sign:
+
+* λ₀(n)^{1/n} − κ alternates in sign. For even n it is positive; that is
+  step (a)–(d).
+* The most negative eigenvalue (ratio ≈ −0.47 to −0.48, the staggered mode)
+  enters as (λ_min/λ₀)^n.
+
+For odd n both are negative: the odd ring frustrates the two-sublattice
+pattern. Hence:
+
+**Conjecture.** For odd n ≥ 3, a_2(n) < λ₀(n)^n < κ^{n²}. Combined with
+the theorem, this gives E_2 = ∅. The first inequality is tr T_n^n < λ₀^n; the
+paper notes it at n = 3 (Rem 2.16: 34 < 36.03). It holds numerically for all
+odd 3 ≤ n ≤ 19: a_2(n)/λ₀^n − 1 = −5.6e-2, −1.8e-2, …, −5.4e-6, −1.3e-6. The second inequality says the odd-circumference cylinder has
+strictly smaller entropy per site than the plane. It holds for odd 5 ≤ n ≤ 17,
+where |λ₀^{1/n}/κ − 1| decays like 0.43^n.
+
+## 3. LLL: no low-degree, low-height algebraic κ
+
+The lattice has rows (e_i, round(C κ̃^i)) for i = 0…D. Here κ̃ is our
+175-digit value, trusted to 10⁻¹⁷², and C ≈ 1/(10⁻¹⁷² D κ^D). Reduce with
+FLINT LLL. Any integer polynomial P with P(κ) = 0 and coefficients ≤ H gives a
+lattice vector of length ≤ H·√(D + 1 + E²), where E bounds the rounding and
+precision error. Every nonzero lattice vector has length
+≥ min_i |b_i*| (exact Gram–Schmidt). Hence H ≥ H_D:
+
+```
+ D   H_D        D   H_D        D   H_D        D   H_D
+ 1   10^85.2   11   10^13.3   21   10^6.48   31   10^3.85
+ 2   10^56.8   12   10^12.1   22   10^6.13   32   10^3.62
+ 3   10^42.2   13   10^11.1   23   10^5.80   33   10^3.49
+ 4   10^33.3   14   10^10.3   24   10^5.52   34   10^3.31
+ 5   10^27.7   15   10^9.59   25   10^5.21   35   10^3.18
+ 6   10^23.5   16   10^8.93   26   10^4.95   36   10^3.00
+ 7   10^20.6   17   10^8.34   27   10^4.66   37   10^2.92
+ 8   10^18.1   18   10^7.81   28   10^4.47   38   10^2.77
+ 9   10^16.2   19   10^7.33   29   10^4.20   39   10^2.60
+10   10^14.6   20   10^6.87   30   10^4.03   40   10^2.54
+```
+
+D·log₁₀ H_D peaks at about 146 near D = 10. The exclusion is roughly
+"D·log₁₀ H ≲ 145 – 100". Chan–Rechnitzer's ISC search at 88 digits found
+nothing. This is the same test, about twice as strong.
+
+**Combined with E_2.** If n ∈ E_2, then κ is a root of x^{n²} − a_2(n), so
+every conjugate of κ has modulus κ. Its monic minimal polynomial of degree D
+then has coefficients ≤ max_j binom(D, j) κ^j < (1 + κ)^D. The script
+computes this cap exactly (10^{6.8} at D = 19, 10^{7.2} at D = 20). For
+D ≤ 19 the cap is below H_D, so **E_2 ≠ ∅ ⇒ deg κ ≥ 20** (numerical).
+
+**Combined with tameness.** ν_p(a_2(p) − 1) = 1 for every prime p ≤ 19
+(exact). So these primes are tame, and Cor 5.8 gives
+deg a_2(p^k)^{1/p^{2k}} = p^{2k}. If p^k ∈ E_2 with p ≤ 19, then p is odd (§1)
+and p^k ≥ 31 (§2), so D = p^{2k}. The smallest option is p^k = 49, D = 2401.
+The others are 81 → 6561, 121 → 14641, 125 → 15625, 169 → 28561. Any other
+element of E_2 is odd and ≥ 31. By Prop 5.3, all elements of E_2 share an
+odd prime.
+
+## 4. Why this route cannot reach transcendence
+
+Cor 4.16 needs one of two things:
+
+* −n^{−2} log|a_2(n) − κ^{n²}| → ∞. Numerically
+  |a_2(n) − κ^{n²}| ≈ 2·0.49^n·κ^{n²}, so the quantity tends to −log κ < 0.
+  It is bounded, exactly as Thm 4.15(1) predicts for algebraic κ, so this
+  says nothing either way.
+* bounded deg a_2(n)^{1/n²}. The degrees are maximal (p^{2k} at tame prime
+  powers, Cor 5.7–5.8), so they are unbounded.
+
+Both criteria fail. The paper's arithmetic constraints only bite if E_2 ≠ ∅,
+and everything above says E_2 = ∅. Proving E_2 = ∅ (the conjecture in §2)
+would make §5 vacuous for hard squares. It would *not* decide algebraicity.
+
+Deciding algebraicity would need a different kind of input: an exact
+structure (as for hard hexagons) or a transcendence measure. Neither is in
+sight. The most useful thing numerics can add is a stronger exclusion table:
+more digits push H_D up, at 175 → N digits, about H_D^{N/175}.

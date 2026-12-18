@@ -1,0 +1,84 @@
+== 1. torus counts vs kappa^(n^2) ==
+ n   log10 a_2(n)   eps_n = a_2(n)/kappa^(n^2) - 1   sign
+ 1         0.301    3.306294e-01   +
+ 2         0.845    3.715339e-01   +
+ 3         1.531   -1.315935e-01   -
+ 4         2.871    9.502197e-02   +
+ 5         4.407   -3.895001e-02   -
+ 6         6.381    2.430132e-02   +
+ 7         8.667   -1.076488e-02   -
+ 8        11.329    6.093242e-03   +
+ 9        14.334   -2.835026e-03   -
+10        17.698    1.512374e-03   +
+11        21.413   -7.232653e-04   -
+12        25.484    3.726303e-04   +
+13        29.908   -1.807219e-04   -
+14        34.687    9.121930e-05   +
+15        39.819   -4.452799e-05   -
+16        45.305    2.219980e-05   +
+17        51.145   -1.086335e-05   -
+18        57.339    5.374493e-06   +
+19        63.887   -2.631073e-06   -
+
+== 2. distance of kappa^m to the nearest integer ==
+all m <= 939 resolved (precision error <= 1e-3).
+min over m of dist(kappa^m, Z) = 2.752e-05 at m = 289
+=> kappa^(n^2) is not an integer for n <= 30, so E_2 has no element <= 30.
+
+== 3. congruence checks and tameness data ==
+p= 2: a_2(p) mod p = 1, nu_p(a_2(p)-1) = 1  (tame by Prop 3.19(1))
+p= 3: a_2(p) mod p = 1, nu_p(a_2(p)-1) = 1  (tame by Prop 3.19(1))
+p= 5: a_2(p) mod p = 1, nu_p(a_2(p)-1) = 1  (tame by Prop 3.19(1))
+p= 7: a_2(p) mod p = 1, nu_p(a_2(p)-1) = 1  (tame by Prop 3.19(1))
+p=11: a_2(p) mod p = 1, nu_p(a_2(p)-1) = 1  (tame by Prop 3.19(1))
+p=13: a_2(p) mod p = 1, nu_p(a_2(p)-1) = 1  (tame by Prop 3.19(1))
+p=17: a_2(p) mod p = 1, nu_p(a_2(p)-1) = 1  (tame by Prop 3.19(1))
+p=19: a_2(p) mod p = 1, nu_p(a_2(p)-1) = 1  (tame by Prop 3.19(1))
+a_2(2^2) == a_2(2^1) mod 2^2: True; nu_p(a-1) = 1
+a_2(2^3) == a_2(2^2) mod 2^3: True; nu_p(a-1) = 1
+a_2(2^4) == a_2(2^3) mod 2^4: True; nu_p(a-1) = 1
+a_2(3^2) == a_2(3^1) mod 3^2: True; nu_p(a-1) = 1
+Prop 3.25 (d=2): a_2(5) mod 25 = 6 (predicted 6)
+
+== 4. LLL exclusion of low-degree algebraic kappa ==
+ D   min|b_i*|-bound on naive height H   log10 H   D*log10 H   shortest vector's max|coef|
+ 1   H >= 10^  85.21     85.21      85.2   10^85.0   cap 10^0.2  E_2 nonempty impossible
+ 2   H >= 10^  56.78     56.78     113.6   10^56.9   cap 10^0.5  E_2 nonempty impossible
+ 3   H >= 10^  42.17     42.17     126.5   10^42.6   cap 10^0.8  E_2 nonempty impossible
+ 4   H >= 10^  33.26     33.26     133.0   10^33.7   cap 10^1.1  E_2 nonempty impossible
+ 5   H >= 10^  27.73     27.73     138.7   10^28.3   cap 10^1.5  E_2 nonempty impossible
+ 6   H >= 10^  23.50     23.50     141.0   10^24.1   cap 10^1.9  E_2 nonempty impossible
+ 7   H >= 10^  20.61     20.61     144.3   10^21.2   cap 10^2.3  E_2 nonempty impossible
+ 8   H >= 10^  18.13     18.13     145.1   10^18.8   cap 10^2.6  E_2 nonempty impossible
+ 9   H >= 10^  16.19     16.19     145.7   10^16.8   cap 10^3.0  E_2 nonempty impossible
+10   H >= 10^  14.64     14.64     146.4   10^15.3   cap 10^3.4  E_2 nonempty impossible
+11   H >= 10^  13.29     13.29     146.2   10^14.0   cap 10^3.8  E_2 nonempty impossible
+12   H >= 10^  12.14     12.14     145.7   10^13.0   cap 10^4.1  E_2 nonempty impossible
+13   H >= 10^  11.11     11.11     144.5   10^12.1   cap 10^4.5  E_2 nonempty impossible
+14   H >= 10^  10.32     10.32     144.4   10^11.2   cap 10^4.9  E_2 nonempty impossible
+15   H >= 10^   9.59      9.59     143.9   10^10.5   cap 10^5.3  E_2 nonempty impossible
+16   H >= 10^   8.93      8.93     142.8   10^9.8   cap 10^5.7  E_2 nonempty impossible
+17   H >= 10^   8.34      8.34     141.8   10^9.2   cap 10^6.1  E_2 nonempty impossible
+18   H >= 10^   7.81      7.81     140.5   10^8.6   cap 10^6.4  E_2 nonempty impossible
+19   H >= 10^   7.33      7.33     139.3   10^8.4   cap 10^6.8  E_2 nonempty impossible
+20   H >= 10^   6.87      6.87     137.5   10^7.9   cap 10^7.2
+21   H >= 10^   6.48      6.48     136.1   10^7.7   cap 10^7.6
+22   H >= 10^   6.13      6.13     134.9   10^7.3   cap 10^8.0
+23   H >= 10^   5.80      5.80     133.5   10^6.9   cap 10^8.4
+24   H >= 10^   5.52      5.52     132.4   10^6.6   cap 10^8.8
+25   H >= 10^   5.21      5.21     130.2   10^6.2   cap 10^9.2
+26   H >= 10^   4.95      4.95     128.7   10^6.1   cap 10^9.6
+27   H >= 10^   4.66      4.66     125.8   10^5.9   cap 10^9.9
+28   H >= 10^   4.47      4.47     125.3   10^5.6   cap 10^10.3
+29   H >= 10^   4.20      4.20     121.8   10^5.4   cap 10^10.7
+30   H >= 10^   4.03      4.03     121.0   10^5.4   cap 10^11.1
+31   H >= 10^   3.85      3.85     119.4   10^5.1   cap 10^11.5
+32   H >= 10^   3.62      3.62     115.9   10^5.0   cap 10^11.9
+33   H >= 10^   3.49      3.49     115.0   10^4.9   cap 10^12.3
+34   H >= 10^   3.31      3.31     112.4   10^4.7   cap 10^12.7
+35   H >= 10^   3.18      3.18     111.4   10^4.7   cap 10^13.1
+36   H >= 10^   3.00      3.00     108.1   10^4.7   cap 10^13.5
+37   H >= 10^   2.92      2.92     108.0   10^4.2   cap 10^13.9
+38   H >= 10^   2.77      2.77     105.2   10^4.3   cap 10^14.3
+39   H >= 10^   2.60      2.60     101.5   10^4.1   cap 10^14.6
+40   H >= 10^   2.54      2.54     101.6   10^4.0   cap 10^15.0

@@ -25,6 +25,8 @@ docs/RESULTS.md for the evidence.
   to 87), not Baxter's 43.
 * **Results, convergence and cost model:** [docs/RESULTS.md](docs/RESULTS.md).
 * **GPU offload design:** [docs/GPU_PLAN.md](docs/GPU_PLAN.md).
+* **Is κ algebraic?** [docs/ALGEBRAICITY.md](docs/ALGEBRAICITY.md): exact torus
+  counts, LLL exclusions, and what they add to Svoray's arXiv:2608.28332.
 
 ## Build and run
 
