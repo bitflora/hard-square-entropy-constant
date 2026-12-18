@@ -1,0 +1,58 @@
+== 1. F = Ind(H) ==
+  P1        max odd excess -7.295e-18
+  P2        max odd excess -2.024e-16
+  P3        max odd excess -1.104e-15
+  P4        max odd excess -2.995e-15
+  P5        max odd excess -5.834e-15
+  P6        max odd excess -9.360e-15
+  P7        max odd excess -1.331e-14
+  P8        max odd excess -1.748e-14
+  P9        max odd excess -2.176e-14
+  P10       max odd excess -2.607e-14
+  P11       max odd excess -3.040e-14
+  P12       max odd excess -3.474e-14
+  P13       max odd excess -3.907e-14
+  P14       max odd excess -4.340e-14
+  C3        max odd excess -1.064e-21
+  C4        max odd excess -3.075e-14
+  C5        max odd excess -2.516e-17
+  C6        max odd excess -6.657e-14
+  C7        max odd excess -1.139e-15
+  C8        max odd excess -7.641e-14
+  C9        max odd excess -7.008e-15
+  C10       max odd excess -7.849e-14
+  C11       max odd excess -1.878e-14
+  C12       max odd excess -7.910e-14
+  C13       max odd excess -3.378e-14
+  C14       max odd excess -8.004e-14
+  grid2x2   max odd excess -3.075e-14
+  grid2x3   max odd excess -3.288e-13
+  grid2x4   max odd excess -1.370e-12
+  grid3x3   max odd excess -4.969e-12
+  grid3x4   max odd excess -2.588e-11
+  grid4x4   max odd excess -1.564e-10
+  random graphs: 3000, violations 0
+== 2. random down-closed families ==
+  complexes: 1000, violations 0, worst excess -3.520e-37
+== 3. without down-closure: rows + columns of a k x k grid ==
+  k=3 rows+cols     |F|=   6 excess  1.000e+00 at n=41  VIOLATES
+  k=3 +empty        |F|=   7 excess  4.688e-02 at n=3  VIOLATES
+  k=3 +empty+cells  |F|=  16 excess -1.436e-26 at n=41
+  k=3 down-closure  |F|=  34 excess -1.509e-22 at n=41
+  k=4 rows+cols     |F|=   8 excess  1.000e+00 at n=37  VIOLATES
+  k=4 +empty        |F|=   9 excess  1.600e-01 at n=3  VIOLATES
+  k=4 +empty+cells  |F|=  25 excess -2.492e-34 at n=41
+  k=4 down-closure  |F|= 105 excess -3.385e-28 at n=41
+  k=5 rows+cols     |F|=  10 excess  1.000e+00 at n=29  VIOLATES
+  k=5 +empty        |F|=  11 excess  2.546e-01 at n=3  VIOLATES
+  k=5 +empty+cells  |F|=  36 excess  3.307e-11 at n=11  VIOLATES
+  k=5 down-closure  |F|= 286 excess -2.259e-32 at n=41
+== 4. defect rho^n - tr M^n under adding one face ==
+  steps 35553, defect decreased 0
+== 5. local version fails: Ind(C13), Ind(C14) ==
+  Ind(C13) n=11: max_I ((M^n)_II - rho^n x_I^2)/(rho^n x_I^2) = -7.185e-11
+  Ind(C13) n=13: max_I ((M^n)_II - rho^n x_I^2)/(rho^n x_I^2) =  8.135e-14
+  Ind(C13) n=15: max_I ((M^n)_II - rho^n x_I^2)/(rho^n x_I^2) =  2.505e-14
+  Ind(C14) n=11: max_I ((M^n)_II - rho^n x_I^2)/(rho^n x_I^2) = -3.205e-11
+  Ind(C14) n=13: max_I ((M^n)_II - rho^n x_I^2)/(rho^n x_I^2) =  2.858e-12
+  Ind(C14) n=15: max_I ((M^n)_II - rho^n x_I^2)/(rho^n x_I^2) =  1.757e-13

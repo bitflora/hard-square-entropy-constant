@@ -34,7 +34,8 @@ establish:
    a_2(n) < λ₀(n)^n < κ^{n²}, where λ₀(n) is the top eigenvalue of the
    width-n periodic transfer matrix. Together with (1) this would give
    E_2 = ∅. Then all of Svoray's §5 is vacuous for hard squares, and his
-   Thm 4.15 applies at every n.
+   Thm 4.15 applies at every n. §5 below reduces this conjecture to one
+   clean inequality, (G). (G) is unproved but holds in every test.
 
 The paper's two transcendence criteria (Cor 4.16) do not hold for κ, at
 least numerically, so this route cannot prove transcendence. See the last
@@ -267,3 +268,95 @@ Deciding algebraicity would need a different kind of input: an exact
 structure (as for hard hexagons) or a transcendence measure. Neither is in
 sight. The most useful thing numerics can add is a stronger exclusion table:
 more digits push H_D up, at 175 → N digits, about H_D^{N/175}.
+
+## 5. Odd n: reduction to an odd-cycle trace inequality (attempted proof)
+
+Tests: [`scripts/odd_trace_tests.py`](../scripts/odd_trace_tests.py), output
+in [`runs/odd_trace_tests.txt`](../runs/odd_trace_tests.txt).
+
+Notation as in §1: S_H is the disjointness matrix on Ind(H) and μ(H) its top
+eigenvalue. For every n ≥ 2, i(C_n □ H) = tr S_Hⁿ. For even n, tr S_Hⁿ > μⁿ
+(step (a)). The odd-n statement we need is the mirror image:
+
+> **(G)** For every graph H and every odd n: i(C_n □ H) = tr S_Hⁿ ≤ μ(H)ⁿ,
+> with strict inequality when H is nonempty. Equivalently, the eigenvalues
+> of S_H other than μ have Σ_{i≥1} μ_iⁿ ≤ 0.
+
+**Proposition (proved).** Suppose (G) holds for H = P_N (every N) and for
+H = C_n. Then a_2(n) < κ^{n²} for that odd n.
+
+*Proof.*
+1. Let T_n = S_{C_n} be the periodic row transfer matrix and λ₀(n) its top
+   eigenvalue. By Perron–Frobenius,
+   λ₀(n) = lim_N i(C_n □ P_N)^{1/N} = lim_N (tr S_{P_N}ⁿ)^{1/N}.
+2. By (G) for P_N this is ≤ lim_N μ(P_N)^{n/N} = κⁿ, since
+   μ(P_N)^{1/N} → κ (Fekete, as in §1(c)).
+3. Then a_2(n) = tr T_nⁿ < λ₀(n)ⁿ ≤ κ^{n²}, using strict (G) for H = C_n. ∎
+
+Together with §1, (G) would give E_2 = ∅. The same induction as §1(d), run
+with "≤" and the limits taken last, gives a_d(n) < κ_d^{n^d} for odd n in
+every d. That version is only sketched here.
+
+For H = K₁, (G) reads L_n = φⁿ + ψⁿ < φⁿ, which holds because ψ < 0 and n is
+odd. It also holds for disjoint unions (tr is multiplicative) and for
+H = K₂, K₃ by hand.
+
+**Evidence that (G) is true, and how general it is.** All tests are over
+odd n ≤ 41.
+
+| family | result |
+|---|---|
+| H = P₁…P₁₄, C₃…C₁₄, grids up to 4×4 | holds |
+| 3000 random graphs, up to 9 vertices | holds |
+| 1000 random simplicial complexes, many not flag (not of the form Ind(H)), up to 2500 faces | holds; largest excess −3.5·10⁻³⁷ |
+| families not closed under subsets: rows + columns of a k×k grid, with or without ∅ | **fails**: excess 1.0, 0.05–0.25 at n = 3, and 3·10⁻¹¹ for k = 5 with ∅ and the singletons added |
+| the closure under subsets of those same families | holds |
+
+So the natural general form is:
+
+> **(D)** For every simplicial complex Δ (a family of sets closed under
+> subsets, including ∅), the disjointness matrix M_Δ has
+> tr M_Δⁿ ≤ ρ(M_Δ)ⁿ for all odd n.
+
+Closure under subsets is essential, but being of the form Ind(H) is not.
+Tensor powers of any nonnegative indefinite 2×2 matrix, such as
+[[1,b],[b,0]] for hard-core at other activities or [[1,1],[1,c]] with
+0 < c < 1, gave no violations either.
+
+**Proof attempts, and why each failed.**
+
+* *Eigenvalue pairing:* match each positive μ_i (i ≥ 1) to a negative
+  eigenvalue at least as large in modulus. **False.** For example, the
+  ≤ 2-subsets of [10] have 45 positive eigenvalues besides the top one and
+  only 10 negative ones. The odd power sums still come out negative, so the
+  mechanism is cancellation across the whole spectrum, not termwise.
+* *Inertia:* write M_Δ = Y·diag((−1)^{|K|})·Yᵀ, with Y_{IK} = [K ⊆ I]
+  unitriangular (inclusion–exclusion). Then M_Δ has exactly #{even faces}
+  positive and #{odd faces} negative eigenvalues. This is true but does not
+  control the sizes.
+* *Induction on faces:* the defect ρⁿ − tr M_Δⁿ never decreased in 35 553
+  single-face additions (n = 3, 5, 9). It is 0 at Δ = {∅}, so proving this
+  monotonicity would prove (D).
+  * Vertex decomposition: with Δ = del(v) ∪ v∗lk(v), the nonzero spectrum
+    of M_Δ equals that of (A ⊗ M_del)(I ⊕ P_lk). Here A = [[1,1],[1,0]] and
+    P_lk is the 0/1 diagonal selecting lk(v) ⊆ del(v). So adding a face
+    means growing P by one entry.
+  * The obvious continuous version (let that entry run from 0 to 1) is
+    monotone iff the **local** inequality (Mⁿ)_{II} ≤ ρⁿ x_I² holds, with x
+    the Perron vector. That local inequality is **false**: it fails for
+    Ind(C₁₃) and Ind(C₁₄) at n ≥ 13 (relative excess up to 2.9·10⁻¹², from
+    exact diagonals and a 300-bit Perron vector). So any monotonicity proof
+    has to use the discrete step, not a derivative.
+* *Splicing / lift inequalities:* (G) is equivalent to
+  i(C_n □ H)^m ≤ i(C_{mn} □ H) for all even m. For m = 2 and bipartite H,
+  C_{2n} □ H is the bipartite double cover of C_n □ H. So Zhao's
+  i(G)² ≤ i(G × K₂) gives the m = 2 case, but nothing beyond it.
+* *Rayleigh quotients with a fixed test vector:* these can only work for
+  small n. For large n, tr Mⁿ/ρⁿ → 1, while any fixed non-Perron vector
+  loses a constant factor.
+
+**Status.** The odd-n conjecture is now a consequence of (D), a clean
+statement about simplicial complexes with no hard-square specifics. It has
+no proof yet and no counterexample, and a search found no statement of it in
+the literature. The most promising route is the face-monotonicity of the
+defect, which held in every test.
