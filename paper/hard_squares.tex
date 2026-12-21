@@ -1,0 +1,468 @@
+\documentclass[11pt]{amsart}
+\usepackage[margin=1.1in]{geometry}
+\usepackage{amssymb,booktabs,url}
+\usepackage[hidelinks]{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{conjecture}[theorem]{Conjecture}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\Ind}{\operatorname{Ind}}
+\newcommand{\tr}{\operatorname{tr}}
+
+\title{The hard-square entropy constant to 175 decimals,\\ and the sign of $a_2(n)-\kappa^{n^2}$}
+\author{Tim Jasko}
+% \address{...}
+% \email{...}
+\date{\today}
+
+\begin{abstract}
+We compute the hard-square entropy constant
+$\kappa=\lim_n i(P_n\times P_n)^{1/n^2}$ to 175 decimals with Baxter's
+corner transfer matrix method in fixed-width multiprecision arithmetic,
+taken to corner dimension $n=10\,000$. The previous record was 87
+correct decimals (Chan--Rechnitzer, 2014); we find that their two final
+printed digits are transposed. The digits are confirmed by a second
+corner transfer matrix on the $45^\circ$-rotated lattice, whose truncation
+error differs from the first by a stable factor $\tfrac12$. We then turn
+to the arithmetic of $\kappa$ in the framework of Svoray. We prove that
+$a_d(n)>\kappa_d^{n^d}$ for every even $n$ and every $d$, where $a_d(n)$
+counts independent sets of the torus $(\mathbb Z/n)^d$; this removes the
+even integers, and the prime $2$, from Svoray's exceptional set. With exact
+values of $a_2(n)$ for $n\le 19$ and lattice reduction on our digits, we show
+that the exceptional set is empty below $31$, that a nonempty exceptional set
+forces $\deg\kappa\ge 20$, and that $\kappa$ is not algebraic of low
+degree and height. For odd $n$ we reduce the remaining case to a trace
+inequality for disjointness matrices of simplicial complexes, which we
+conjecture and test.
+\end{abstract}
+
+\begin{document}
+\maketitle
+
+\section{Introduction}
+
+Let $i(G)$ be the number of independent sets of a graph $G$. The
+hard-square entropy constant
+\[
+\kappa=\lim_{n\to\infty} i(P_n\times P_n)^{1/n^2}=1.50304808\ldots
+\]
+is the growth rate of the hard-square lattice gas at unit activity, and
+equivalently the capacity of the two-dimensional ``no two adjacent ones''
+constraint. Unlike hard hexagons, hard squares are not known to be
+solvable, and nothing is known about the arithmetic nature of $\kappa$
+\cite{Finch}.
+
+Baxter \cite{Baxter99} computed 43 decimals with his corner transfer
+matrix (CTM) equations \cite{Baxter78}. Chan and Rechnitzer \cite{CR14}
+used the CTM renormalisation group (CTMRG) \cite{NO96} to give a
+lower bound with 89 decimals together with an estimate; their upper
+bounds \cite{CR18} make $18$ decimals rigorous. Liang \cite{Liang25}
+gives about 27 decimals from exact strip counts. Svoray \cite{Svoray26}
+recently initiated a study of whether $\kappa_d$, the $d$-dimensional
+analogue, is algebraic, via the torus counts
+$a_d(n)=i\bigl((\mathbb Z/n\mathbb Z)^d\bigr)$.
+
+Our contributions are:
+\begin{enumerate}
+\item $\kappa$ to 175 decimals (\S\ref{sec:numerics}), with an
+independent check of the truncation error. Decimals 88--175 are new, and
+decimals 88--89 of the estimate in \cite{CR14} should read $56$, not $65$.
+\item A proof that $a_d(n)>\kappa_d^{n^d}$ for all even $n$
+(Theorem~\ref{thm:even}), and exact counts, numerical exclusions and a
+conditional degree bound for the exceptional set
+$E_2=\{n:a_2(n)=\kappa^{n^2}\}$ of \cite{Svoray26} (\S\ref{sec:arith}).
+\item A reduction of $E_2=\emptyset$ to a trace inequality on simplicial
+complexes (\S\ref{sec:odd}).
+\end{enumerate}
+
+The digits are high-confidence numerical values, not a rigorous
+enclosure. Code, run logs and data are at
+\url{https://github.com/bitflora/hard-square-entropy-constant}.
+
+\section{Computation of \texorpdfstring{$\kappa$}{kappa}}\label{sec:numerics}
+
+\subsection{Method}
+We use CTMRG in Baxter's spin-sector form \cite{Baxter99,CR14}. The
+half-row transfer matrices $F(a,b)$, $a,b\in\{0,1\}$ the spins at the corner
+and its neighbour, have $F(1,1)=0$. A step expands the corner by one
+site, diagonalises the corner matrix in both sectors, keeps the $n$ largest
+eigenvalues across the two sectors (so the split $n=n_0+n_1$ is chosen by
+the spectrum), and projects. At the fixed point $\kappa(n)$ is evaluated with
+Baxter's estimator \cite[eq.~(24)]{Baxter99}; it is stationary at the
+variational solution, so errors in the matrices enter only at second
+order. As an independent estimator we also evaluate the
+Chan--Rechnitzer quotient $\eta/\xi$ \cite{CR14} on the same matrices.
+
+All arithmetic uses a fixed-width binary floating type with $64L$-bit
+mantissa ($L=6,\dots,12$), with truncated (short) products and a fused
+fixed-point accumulator for dot products. Symmetric eigenproblems use
+Householder tridiagonalisation, rational QL for eigenvalues, and inverse
+iteration only for the kept vectors. For $n\ge 2000$ the multiprecision
+matrix products, the tridiagonalisation and the back-transform run on a
+GPU. Each size is iterated, from the previous fixed point, until the
+change in $\kappa$ is three orders below the expected truncation error;
+this typically takes 4--9 iterations. The run to $n=10\,000$ at 704 and 768 bits
+took about $6.5$ hours on one desktop (12-core CPU, one consumer GPU).
+
+\subsection{Convergence}
+Let $a_n$ be the smallest kept CTM eigenvalue, the largest normalised to
+$1$. As Baxter observed, the truncation error tracks $a_n^4$:
+\begin{equation}\label{eq:errlaw}
+\log_{10}\bigl(\kappa-\kappa(n)\bigr)\approx 4\log_{10}a_n+c_n,
+\qquad c_n\in[0.6,2.1]\ \text{drifting slowly upward},
+\end{equation}
+and the spectrum decays as $\exp(-c(\ln n)^2)$; for $n\ge 60$,
+$\log_{10}a_n\approx 1.06-1.43\ln n-0.396(\ln n)^2$. Hence $D$ digits
+cost $n\approx\exp(\sqrt{D/c'})$, sub-exponential in $D$
+\cite{CR14}. $\kappa(n)$ increased monotonically over every size we ran.
+Table~\ref{tab:conv} shows the final stage.
+
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{rrrrr}
+\toprule
+$n$ & $(n_0,n_1)$ & $\log_{10}a_n$ & $\kappa(n)-\kappa(n_{\rm prev})$ & $c_n$\\
+\midrule
+3460 & (2051, 1409) & $-36.92$ & $5.5\cdot10^{-141}$ & 1.70\\
+4150 & (2462, 1688) & $-38.37$ & $1.2\cdot10^{-146}$ & 1.74\\
+4980 & (2955, 2025) & $-39.85$ & $2.2\cdot10^{-152}$ & 1.83\\
+5980 & (3548, 2432) & $-41.37$ & $3.0\cdot10^{-158}$ & 1.87\\
+7170 & (4253, 2917) & $-42.89$ & $3.2\cdot10^{-164}$ & 1.98\\
+8300 & (4924, 3376) & $-44.14$ & $2.9\cdot10^{-170}$ & 2.02\\
+10000 & (5935, 4065) & $-45.76$ & $3.2\cdot10^{-175}$ & 2.07\\
+\bottomrule
+\end{tabular}
+\caption{Axis-aligned CTMRG, 704-bit ($n\le 4150$) and 768-bit arithmetic.
+$c_n$ is the offset in \eqref{eq:errlaw} fitted to consecutive differences
+using $a_{n_{\rm prev}}$.}\label{tab:conv}
+\end{table}
+
+Extrapolating \eqref{eq:errlaw} gives $\kappa-\kappa(10\,000)\approx
+10^{-181}$; even an offset $c_n=5$ keeps it below $10^{-178}$. We obtain
+\begin{multline*}
+\kappa = 1.50304\,80824\,75332\,26432\,20663\,29475\,55368\,93857\,81038\,61030\,50620\,28101\\
+73593\,38503\,96923\,44038\,04632\,99567\,85677\,66101\,92247\,27949\,14969\,09103\\
+85481\,58644\,46963\,82127\,44368\,96155\,24062\,10405\,22495\,43834\,61229\ldots
+\end{multline*}
+The next digits of $\kappa(10\,000)$ are $55537\ldots$, so the 175th decimal
+is not near a rounding boundary.
+
+\subsection{Checks}
+\begin{itemize}
+\item \emph{Literature.} We reproduce Baxter's Table 1 values at
+$n=2,3,5$, his CTM spectrum at $n=48$, and all 43 of his decimals (from
+$n=57$). We agree with the estimate of \cite{CR14} to 87 decimals; their
+digits 88--89 read $\ldots29965$ where we find $\ldots29956$. Their lower
+bound and the bounds of \cite{Liang25} are consistent with our value.
+\item \emph{Precision.} Re-converging $n=1674$ at 640 instead of 512 bits
+moves $\kappa$ by $10^{-132}$, and $n=4980$ at 768 instead of 704 bits by
+$7\cdot10^{-167}$, below the respective last-iteration changes.
+\item \emph{Estimators and code paths.} $\eta/\xi$ agrees with
+\cite[eq.~(24)]{Baxter99} to $4\cdot10^{-133}$ at $n=1674$. GPU and CPU paths,
+and two eigensolver variants, agree to all printed digits on overlapping
+sizes.
+\item \emph{VUMPS.} A variational uniform MPS for the row transfer matrix
+\cite{ZS18,Fishman18}, sharing only the arithmetic with CTMRG, agrees
+with CTMRG at bond dimension $\chi=n$ to the convergence floor
+($10^{-50}$--$10^{-78}$ for $n\le33$ in tightly converged runs). In a
+production run to $n=1674$ the difference stays 4--5 orders below the
+truncation error, and VUMPS matches 124 decimals of the final value. The two methods share their fixed point, so this checks the
+implementation but not the truncation.
+\end{itemize}
+
+\subsection{A second truncation}\label{sec:rot}
+Summing out the odd sublattice of $\mathbb Z^2$ turns hard squares into a
+two-state interaction-round-a-face model on the even sublattice, with
+axes along the diagonals of $\mathbb Z^2$ and face weight
+$W(a,b,c,d)=1+[a=b=c=d=0]$. It has one face per odd site, so
+$\kappa=\kappa_{\rm face}^{1/2}$. Its corners are wedges bounded by
+diagonal rays of $\mathbb Z^2$, so its CTMRG keeps different matrices
+and truncates differently. Run on the same size schedule to $n=10\,000$,
+the rotated estimate $\kappa_R(n)$ also increases monotonically, and
+\[
+\frac{\kappa_R(n)-\kappa_C(n)}{\kappa-\kappa_C(n)}\in[0.484,\,0.4998]
+\quad(30\le n\le 7170),
+\]
+tending to $\tfrac12$, where $\kappa_C$ is the axis-aligned estimate. The
+two truncations thus differ by an amount comparable to the truncation
+error itself, yet share the limit at a stable $1{:}2$ error ratio.
+$\kappa_R(10\,000)$ alone reproduces all 175 decimals, and the combination
+$2\kappa_R-\kappa_C$ at $n=1674$, using nothing beyond that size,
+reproduces 127. The ratio $\tfrac12$ is empirical, so this is evidence,
+not a bound.
+
+\section{Arithmetic of \texorpdfstring{$\kappa$}{kappa} and torus counts}\label{sec:arith}
+
+Following \cite{Svoray26}, $a_d(n)^{1/n^d}\to\kappa_d$, where
+$a_d(n)=i(C_n^{\,d})$ with $C_2=K_2$, and Svoray's results on algebraicity
+hinge on the exceptional set $E_d=\{n:a_d(n)=\kappa_d^{n^d}\}$. If
+$\kappa_d$ is algebraic, Liouville-type bounds hold for $n\notin E_d$
+\cite[Thm~4.15]{Svoray26}, and elements of $E_d$ impose strong
+conditions: if $p^k\in E_d$ then $\deg\kappa_d$ is a power of $p$, equal
+to $p^{kd}$ for tame $p$ \cite[\S5]{Svoray26}. The sign of
+$a_d(n)-\kappa_d^{n^d}$ is not addressed there.
+
+\subsection{Even \texorpdfstring{$n$}{n}}
+For a graph $H$ let $S_H$ be the symmetric $0/1$ matrix on $\Ind(H)$ with
+$S_H[I,J]=[I\cap J=\emptyset]$, and $\mu(H)$ its largest eigenvalue. Then
+$i(C_n\square H)=\tr S_H^n$ for $n\ge2$, and, $S_H$ being primitive,
+$\mu(H)=\lim_N i(H\square P_N)^{1/N}$.
+
+\begin{theorem}\label{thm:even}
+For all $d\ge1$ and even $n\ge2$, $a_d(n)>\kappa_d^{\,n^d}$.
+\end{theorem}
+
+\begin{proof}
+(a) For even $n$ and nonempty $H$, $\tr S_H^n=\sum_i\mu_i^n>\mu(H)^n$:
+the principal submatrix of $S_H$ on $\{\emptyset,\{v\}\}$ is
+$\bigl(\begin{smallmatrix}1&1\\1&0\end{smallmatrix}\bigr)$, so by
+interlacing $S_H$ has a negative eigenvalue, which contributes positively.
+
+(b) For any box $B=P_{m_1}\square\cdots\square P_{m_d}$,
+$i(B)\ge\kappa_d^{|B|}$: tile a cube of side $k\,m_1\cdots m_d$ by copies of $B$;
+deleting the edges between copies can only increase the count, so
+$i(\text{cube})\le i(B)^{\#\text{copies}}$; let $k\to\infty$.
+
+(c) Let $X=C_n^{\,j}\square P_{m_{j+1}}\square\cdots\square P_{m_d}$. We show
+$i(X)\ge\kappa_d^{|X|}$ by induction on $j$, the case $j=0$ being (b).
+Write $X=C_n\square H$. By (a) and the induction hypothesis applied to
+$H\square P_N$,
+\[
+i(X)\ge\mu(H)^n=\Bigl(\lim_N i(H\square P_N)^{1/N}\Bigr)^n\ge\kappa_d^{\,n|H|}=\kappa_d^{|X|}.
+\]
+At $j=d$ the inequality from (a) is strict.
+\end{proof}
+
+The inequality $\kappa_d\le a_d(n)^{1/n^d}$ for even $n$ is of the kind
+that follows from transfer matrices or reflection positivity, and is
+probably known in some form; its consequences here are new.
+
+\begin{corollary}\label{cor:even}
+$E_d$ contains no even integer. In particular no power of $2$ lies in
+$E_d$, the $p=2$ cases of \cite[Prop.~5.5, Thm.~5.9]{Svoray26} are vacuous,
+and \cite[Thm.~4.15(2)]{Svoray26} applies along all even $n$, so that
+$\deg a_d(2m)^{1/(2m)^d}\to\infty$ if $\kappa_d$ is algebraic. Moreover
+$0<n^{-d}\log a_d(n)-\log\kappa_d\le\bigl((1+1/n)^d-1\bigr)\log\kappa_d$
+for even $n$.
+\end{corollary}
+
+\subsection{Exact counts}
+We computed $a_2(n)=\tr T_n^{\,n}$, with $T_n=S_{C_n}$ of order equal to
+the Lucas number $L_n$, for $n\le19$, by modular arithmetic and the Chinese
+remainder theorem (Table~\ref{tab:torus}; checked against brute force for
+$n\le5$ and against the congruences $a_2(p)\equiv1\pmod p$,
+$a_2(p^k)\equiv a_2(p^{k-1})\pmod{p^k}$ of \cite{Svoray26}). Every prime
+$p\le19$ has $\nu_p(a_2(p)-1)=1$, hence is tame.
+
+\begin{table}[ht]
+\centering\footnotesize
+\begin{tabular}{rlr}
+\toprule
+$n$ & $a_2(n)$ & $\varepsilon_n$\\
+\midrule
+1 & 2 & $+3.31\cdot10^{-1}$\\
+2 & 7 & $+3.72\cdot10^{-1}$\\
+3 & 34 & $-1.32\cdot10^{-1}$\\
+4 & 743 & $+9.50\cdot10^{-2}$\\
+5 & 25531 & $-3.90\cdot10^{-2}$\\
+6 & 2406862 & $+2.43\cdot10^{-2}$\\
+7 & 464483559 & $-1.08\cdot10^{-2}$\\
+8 & 213256442503 & $+6.09\cdot10^{-3}$\\
+9 & 215560806324388 & $-2.84\cdot10^{-3}$\\
+10 & 498819827260367617 & $+1.51\cdot10^{-3}$\\
+11 & 2590618817013278596997 & $-7.23\cdot10^{-4}$\\
+12 & 30496896080418683388380966 & $+3.73\cdot10^{-4}$\\
+13 & 809724336154415150287031740151 & $-1.81\cdot10^{-4}$\\
+14 & 48609694845429192825410114233405807 & $+9.12\cdot10^{-5}$\\
+15 & 6589876632329358971395398453738256596574 & $-4.45\cdot10^{-5}$\\
+16 & 2018670118781080042934952855192359574137313799 & $+2.22\cdot10^{-5}$\\
+17 & 1396869495502234652346437040112694725045491771687857 & $-1.09\cdot10^{-5}$\\
+18 & 2183803065364556860388163846307080855260586004622618563408 & $+5.37\cdot10^{-6}$\\
+19 & 7712698030042674067107727816310797801482842162595818856783532983 & $-2.63\cdot10^{-6}$\\
+\bottomrule
+\end{tabular}
+\caption{Independent sets of the $n\times n$ torus, and
+$\varepsilon_n=a_2(n)/\kappa^{n^2}-1$.}\label{tab:torus}
+\end{table}
+
+The sign of $\varepsilon_n$ alternates, with $\varepsilon_n\approx
+2(-0.49)^n$. Since the 18 rigorous decimals of $\kappa$ fix
+$\kappa^{n^2}$ to relative error below $10^{-15}$ for $n\le19$:
+
+\begin{proposition}\label{prop:small}
+$a_2(n)\ne\kappa^{n^2}$ for $n\le19$.
+\end{proposition}
+
+Numerically, with our digits, $\kappa^m$ is at distance at least
+$2.7\cdot10^{-5}$ from $\mathbb Z$ for all $m\le939$; since any $n\in E_2$
+has $\kappa^{n^2}\in\mathbb Z$, $E_2\cap[1,30]=\emptyset$.
+
+\subsection{Lattice reduction}
+For $D\le40$ we reduced the lattice spanned by the rows
+$(e_i,\ \mathrm{round}(C\tilde\kappa^{\,i}))$, $0\le i\le D$, with $\tilde\kappa$ our
+175-decimal value and $C\approx10^{172}/(D\kappa^D)$, using LLL
+\cite{LLL82}. A Gram--Schmidt lower bound on nonzero vectors then implies
+that any integer polynomial of degree $\le D$ vanishing at $\kappa$ has
+naive height at least $H_D$ (Table~\ref{tab:lll}). Roughly, $\kappa$ is
+not algebraic with $D\log_{10}H\lesssim 100$--$145$. In particular $\kappa$
+is not a quadratic irrational of height below $10^{56}$; \cite{Svoray26}
+shows that it is not a quadratic unit.
+
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{rrrrrrrrrrr}
+\toprule
+$D$ & 1 & 2 & 3 & 4 & 5 & 10 & 15 & 20 & 30 & 40\\
+$\log_{10}H_D$ & 85.2 & 56.8 & 42.2 & 33.3 & 27.7 & 14.6 & 9.6 & 6.9 & 4.0 & 2.5\\
+\bottomrule
+\end{tabular}
+\caption{$\kappa$ is not a root of an integer polynomial of degree $D$ and
+height below $H_D$ (numerical).}\label{tab:lll}
+\end{table}
+
+\begin{corollary}[numerical]
+If $E_2\ne\emptyset$ then $\deg\kappa\ge20$. If $E_2$ contains a prime
+power $p^k$ with $p\le19$, then $\deg\kappa=p^{2k}\ge 7^4=2401$.
+\end{corollary}
+
+\begin{proof}
+If $n\in E_2$, $\kappa$ is a root of $x^{n^2}-a_2(n)$, so all its
+conjugates have modulus $\kappa$ and its monic minimal polynomial of degree
+$D$ has coefficients at most $\binom{D}{j}\kappa^j$. For $D\le19$ this
+cap is below $H_D$. For the second claim, $p$ is tame, so
+$D=p^{2k}$ by \cite[\S5]{Svoray26}; $p$ is odd by
+Corollary~\ref{cor:even} and $p^k\ge31$, the smallest option being $49$.
+\end{proof}
+
+Neither criterion of \cite[Cor.~4.16]{Svoray26} for transcendence holds
+here: numerically $-n^{-2}\log|a_2(n)-\kappa^{n^2}|\to-\log\kappa$ stays
+bounded, and the degrees of $a_2(p^k)^{1/p^{2k}}$ are unbounded. So this
+route cannot settle algebraicity; it can at most show $E_2=\emptyset$.
+
+\section{Odd \texorpdfstring{$n$}{n}}\label{sec:odd}
+
+Table~\ref{tab:torus} suggests $a_2(n)<\kappa^{n^2}$ for odd $n$, which
+with Theorem~\ref{thm:even} would give $E_2=\emptyset$. The natural
+statement is a mirror image of step (a). For a simplicial complex $\Delta$
+(a family of finite sets closed under subsets, containing $\emptyset$) let
+$M_\Delta$ be its disjointness matrix and $\rho$ its spectral radius.
+
+\begin{conjecture}\label{conj:D}
+For every simplicial complex $\Delta$ and every odd $n$,
+$\tr M_\Delta^{\,n}\le\rho(M_\Delta)^n$.
+\end{conjecture}
+
+For $\Delta=\Ind(H)$ this says $i(C_n\square H)\le\mu(H)^n$; for
+$H=K_1$ it is $\varphi^n+\psi^n<\varphi^n$.
+
+\begin{proposition}
+If Conjecture~\ref{conj:D} holds for $\Ind(P_N)$ $(N\ge1)$ and, strictly,
+for $\Ind(C_n)$, then $a_2(n)<\kappa^{n^2}$ for that odd $n$.
+\end{proposition}
+
+\begin{proof}
+$\lambda_0(n)=\rho(T_n)=\lim_N(\tr S_{P_N}^{\,n})^{1/N}\le\lim_N\mu(P_N)^{n/N}=\kappa^n$,
+and $a_2(n)=\tr T_n^{\,n}<\lambda_0(n)^n$.
+\end{proof}
+
+The conjecture is tested for $n\le41$ on paths, cycles and grids, 3000
+random graphs and 1000 random complexes (many not flag), with no
+violation. Closure under subsets is essential: for families of sets that
+are not complexes it fails already at $n=3$. Termwise pairing of positive
+and negative eigenvalues fails, so any proof must use cancellation across
+the spectrum. Two partial results point to an induction on faces.
+
+\begin{lemma}
+Let $\sigma\notin\Delta$ with $\Delta\cup\{\sigma\}$ a complex, and let
+$M(s)$ be $M_{\Delta\cup\{\sigma\}}$ with the row and column of $\sigma$
+scaled by $s\in(0,1]$. Then
+$\tfrac{d}{ds}\tr M(s)^n=\tfrac{2n}{s}(M(s)^n)_{\sigma\sigma}$, and
+the defect $\delta(s)=\rho(s)^n-\tr M(s)^n$ satisfies
+$\delta'(s)=\tfrac{2n}{s}\bigl[\rho^n x_\sigma^2-(M(s)^n)_{\sigma\sigma}\bigr]$,
+with $x$ the unit Perron vector.
+\end{lemma}
+
+\begin{proof}
+$M_{\sigma\sigma}=0$ gives $s\,\partial_sM=PM+MP$ with $P$ the projection
+on $\sigma$; and $d\rho/ds=2\rho x_\sigma^2/s$ by first-order
+perturbation theory.
+\end{proof}
+
+Since $\delta=0$ for $\Delta=\{\emptyset\}$, Conjecture~\ref{conj:D}
+follows from the local inequality $(M(s)^n)_{\sigma\sigma}\le
+\rho(s)^n x_\sigma(s)^2$ at every addable face, which held in 1200 tests.
+It fails at $\sigma=\emptyset$ (which is never added), so a proof must use
+that $\sigma$ is addable. When the new face is a cone point joined to all
+of $\Delta$ with uniform weight $c>0$, the spectrum scales by
+$\lambda_\pm=(1\pm\sqrt{1+4c})/2$, so $\tr M'^n=(\lambda_+^n+\lambda_-^n)\tr M^n$ and $\rho'=\lambda_+\rho$.
+Hence $\delta(M')=\lambda_+^n\delta(M)+|\lambda_-|^n\tr M^n$, which is
+$\ge0$ for either sign of $\tr M^n$ when $\delta(M)\ge0$; so the conjecture is preserved under cones. The general step
+remains open.
+
+\section{Outlook}
+Each further 25 decimals costs about $10\times$ time and $5\times$ memory,
+a consequence of the $\exp(-c(\ln n)^2)$ CTM spectrum; 200 decimals
+($n\approx18\,000$) is feasible on one workstation with wider GPU kernels.
+A rigorous enclosure beyond 18 decimals would need certified eigenvalue
+bounds for the lower bound and a new idea for the upper bound. On the
+arithmetic side, Conjecture~\ref{conj:D} would make Svoray's \S5 vacuous
+for hard squares, but deciding algebraicity needs different input.
+
+\bibliographystyle{amsplain}
+\begin{thebibliography}{99}
+
+\bibitem{Baxter78}
+R.~J. Baxter, \emph{Variational approximations for square lattice models in
+statistical mechanics}, J. Stat. Phys. \textbf{19} (1978), 461--478.
+
+\bibitem{Baxter99}
+R.~J. Baxter, \emph{Planar lattice gases with nearest-neighbour exclusion},
+Ann. Comb. \textbf{3} (1999), 191--203, arXiv:cond-mat/9811264.
+
+\bibitem{CR14}
+Y.-B. Chan and A. Rechnitzer, \emph{Accurate lower bounds on
+two-dimensional constraint capacities from corner transfer matrices}, IEEE
+Trans. Inform. Theory \textbf{60} (2014), 3845--3858, arXiv:1210.5189.
+
+\bibitem{CR18}
+Y.-B. Chan and A. Rechnitzer, \emph{Upper bounds on the growth rates of
+hard squares and related models via corner transfer matrices}, Linear
+Algebra Appl. \textbf{555} (2018), 139ff., arXiv:1411.7442.
+
+\bibitem{Finch}
+S.~R. Finch, \emph{Mathematical Constants}, Cambridge Univ. Press, 2003,
+\S5.12.
+
+\bibitem{Fishman18}
+M.~T. Fishman, L. Vanderstraeten, V. Zauner-Stauber, J. Haegeman and
+F. Verstraete, \emph{Faster methods for contracting infinite
+two-dimensional tensor networks}, Phys. Rev. B \textbf{98} (2018), 235148.
+
+\bibitem{LLL82}
+A.~K. Lenstra, H.~W. Lenstra and L. Lov\'asz, \emph{Factoring polynomials
+with rational coefficients}, Math. Ann. \textbf{261} (1982), 515--534.
+
+\bibitem{Liang25}
+K. Liang, \emph{Independent set enumeration and estimation of related
+constants of grid graphs and their variants}, arXiv:2507.04007, 2025.
+
+\bibitem{NO96}
+T. Nishino and K. Okunishi, \emph{Corner transfer matrix renormalization
+group method}, J. Phys. Soc. Jpn. \textbf{65} (1996), 891--894.
+
+\bibitem{Svoray26}
+Y. Svoray, \emph{The algebraicity problem for hard-core entropy constants
+on the discrete hypertori}, arXiv:2608.28332, 2026.
+
+\bibitem{ZS18}
+V. Zauner-Stauber, L. Vanderstraeten, M.~T. Fishman, F. Verstraete and
+J. Haegeman, \emph{Variational optimization algorithms for uniform matrix
+product states}, Phys. Rev. B \textbf{97} (2018), 045145.
+
+\end{thebibliography}
+\end{document}
