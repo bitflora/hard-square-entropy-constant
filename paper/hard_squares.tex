@@ -14,12 +14,14 @@
 \newcommand{\Ind}{\operatorname{Ind}}
 \newcommand{\tr}{\operatorname{tr}}
 
-\title{The hard-square entropy constant to 175 decimals,\\ and the sign of $a_2(n)-\kappa^{n^2}$}
+\title[The hard-square entropy constant]{The hard-square entropy constant to 175 decimals,\\ and the sign of $a_2(n)-\kappa^{n^2}$}
 \author{Tim Jasko}
 % \address{...}
 % \email{...}
 \date{\today}
 
+\setlength{\emergencystretch}{2em}
+\begin{document}
 \begin{abstract}
 We compute the hard-square entropy constant
 $\kappa=\lim_n i(P_n\times P_n)^{1/n^2}$ to 175 decimals with Baxter's
@@ -41,7 +43,6 @@ inequality for disjointness matrices of simplicial complexes, which we
 conjecture and test.
 \end{abstract}
 
-\begin{document}
 \maketitle
 
 \section{Introduction}
@@ -303,10 +304,10 @@ $2.7\cdot10^{-5}$ from $\mathbb Z$ for all $m\le939$; since any $n\in E_2$
 has $\kappa^{n^2}\in\mathbb Z$, $E_2\cap[1,30]=\emptyset$.
 
 \subsection{Lattice reduction}
-For $D\le40$ we reduced the lattice spanned by the rows
+For $D\le40$ we used LLL \cite{LLL82} to reduce the lattice with rows
 $(e_i,\ \mathrm{round}(C\tilde\kappa^{\,i}))$, $0\le i\le D$, with $\tilde\kappa$ our
-175-decimal value and $C\approx10^{172}/(D\kappa^D)$, using LLL
-\cite{LLL82}. A Gram--Schmidt lower bound on nonzero vectors then implies
+175-decimal value and $C\approx10^{172}/(D\kappa^D)$.
+A Gram--Schmidt lower bound on nonzero vectors then implies
 that any integer polynomial of degree $\le D$ vanishing at $\kappa$ has
 naive height at least $H_D$ (Table~\ref{tab:lll}). Roughly, $\kappa$ is
 not algebraic with $D\log_{10}H\lesssim 100$--$145$. In particular $\kappa$
