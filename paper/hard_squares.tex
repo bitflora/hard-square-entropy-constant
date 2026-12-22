@@ -27,16 +27,16 @@ We compute the hard-square entropy constant
 $\kappa=\lim_n i(P_n\times P_n)^{1/n^2}$ to 175 decimals with Baxter's
 corner transfer matrix method in fixed-width multiprecision arithmetic,
 taken to corner dimension $n=10\,000$. The previous record was 87
-correct decimals (Chan--Rechnitzer, 2014); we find that their two final
-printed digits are transposed. The digits are confirmed by a second
+correct decimals (Chan--Rechnitzer, 2014). The digits are confirmed by a second
 corner transfer matrix on the $45^\circ$-rotated lattice, whose truncation
 error differs from the first by a stable factor $\tfrac12$. We then turn
-to the arithmetic of $\kappa$ in the framework of Svoray. We prove that
-$a_d(n)>\kappa_d^{n^d}$ for every even $n$ and every $d$, where $a_d(n)$
-counts independent sets of the torus $(\mathbb Z/n)^d$; this removes the
-even integers, and the prime $2$, from Svoray's exceptional set. With exact
-values of $a_2(n)$ for $n\le 19$ and lattice reduction on our digits, we show
-that the exceptional set is empty below $31$, that a nonempty exceptional set
+to the arithmetic of $\kappa$ in the framework of Svoray. Let $a_d(n)$
+count the independent sets of the torus $(\mathbb Z/n)^d$. The bound
+$a_d(n)\ge\kappa_d^{n^d}$ for even $n$ is essentially due to Friedland and
+Peled; we show that it is strict, which removes the even integers, and the
+prime $2$, from Svoray's exceptional set. With the known exact values of
+$a_2(n)$ for $n\le 32$ and lattice reduction on our digits, we show
+that the exceptional set contains no $n\le32$, that a nonempty exceptional set
 forces $\deg\kappa\ge 20$, and that $\kappa$ is not algebraic of low
 degree and height. For odd $n$ we reduce the remaining case to a trace
 inequality for disjointness matrices of simplicial complexes, which we
@@ -62,7 +62,10 @@ Baxter \cite{Baxter99} computed 43 decimals with his corner transfer
 matrix (CTM) equations \cite{Baxter78}. Chan and Rechnitzer \cite{CR14}
 used the CTM renormalisation group (CTMRG) \cite{NO96} to give a
 lower bound with 89 decimals together with an estimate; their upper
-bounds \cite{CR18} make $18$ decimals rigorous. Liang \cite{Liang25}
+bounds \cite{CR18} make $18$ decimals rigorous, after the $15$ of Friedland,
+Lundow and Markstr\"om \cite{FLM10}. Pavlov \cite{Pavlov12} proved that
+differences of strip entropies converge to $\log\kappa$ at least
+exponentially fast. Liang \cite{Liang25}
 gives about 27 decimals from exact strip counts. Svoray \cite{Svoray26}
 recently initiated a study of whether $\kappa_d$, the $d$-dimensional
 analogue, is algebraic, via the torus counts
@@ -71,12 +74,13 @@ $a_d(n)=i\bigl((\mathbb Z/n\mathbb Z)^d\bigr)$.
 Our contributions are:
 \begin{enumerate}
 \item $\kappa$ to 175 decimals (\S\ref{sec:numerics}), with an
-independent check of the truncation error. Decimals 88--175 are new, and
-decimals 88--89 of the estimate in \cite{CR14} should read $56$, not $65$.
-\item A proof that $a_d(n)>\kappa_d^{n^d}$ for all even $n$
-(Theorem~\ref{thm:even}), and exact counts, numerical exclusions and a
-conditional degree bound for the exceptional set
-$E_2=\{n:a_2(n)=\kappa^{n^2}\}$ of \cite{Svoray26} (\S\ref{sec:arith}).
+independent check of the truncation error. Decimals 88--175 are new.
+\item The strict inequality $a_d(n)>\kappa_d^{n^d}$ for all even $n$
+(Theorem~\ref{thm:even}), which sharpens a bound of Friedland and Peled
+\cite{FP05}, and its consequences for the exceptional set
+$E_d=\{n:a_d(n)=\kappa_d^{n^d}\}$ of \cite{Svoray26}. For $d=2$ we add
+exclusions for $n\le32$ and a conditional degree bound
+(\S\ref{sec:arith}).
 \item A reduction of $E_2=\emptyset$ to a trace inequality on simplicial
 complexes (\S\ref{sec:odd}).
 \end{enumerate}
@@ -157,9 +161,10 @@ is not near a rounding boundary.
 \begin{itemize}
 \item \emph{Literature.} We reproduce Baxter's Table 1 values at
 $n=2,3,5$, his CTM spectrum at $n=48$, and all 43 of his decimals (from
-$n=57$). We agree with the estimate of \cite{CR14} to 87 decimals; their
-digits 88--89 read $\ldots29965$ where we find $\ldots29956$. Their lower
-bound and the bounds of \cite{Liang25} are consistent with our value.
+$n=57$). We agree with the estimate of \cite{CR14} to 87 decimals. It ends in
+$\ldots29965$ where we find $\ldots29956$, a difference of
+$9\cdot10^{-89}$, half the gap between their estimate and their lower
+bound. That lower bound and the bounds of \cite{Liang25} are consistent with our value.
 \item \emph{Precision.} Re-converging $n=1674$ at 640 instead of 512 bits
 moves $\kappa$ by $10^{-132}$, and $n=4980$ at 768 instead of 704 bits by
 $7\cdot10^{-167}$, below the respective last-iteration changes.
@@ -206,13 +211,30 @@ $\kappa_d$ is algebraic, Liouville-type bounds hold for $n\notin E_d$
 \cite[Thm~4.15]{Svoray26}, and elements of $E_d$ impose strong
 conditions: if $p^k\in E_d$ then $\deg\kappa_d$ is a power of $p$, equal
 to $p^{kd}$ for tame $p$ \cite[\S5]{Svoray26}. The sign of
-$a_d(n)-\kappa_d^{n^d}$ is not addressed there.
+$a_d(n)-\kappa_d^{n^d}$ is not determined there. What \cite{Svoray26} does
+compare is $a_d(n)$ with $\lambda_d(n)^n$, where $\lambda_d(n)$ is the spectral
+radius of the transfer matrix of the $(d-1)$-dimensional torus:
+$a_d(n)\ge\lambda_d(n)^n$ for even $n$, while this fails for $d=2$, $n=3$
+\cite[Prop.~2.15, Rem.~2.16]{Svoray26}.
 
 \subsection{Even \texorpdfstring{$n$}{n}}
 For a graph $H$ let $S_H$ be the symmetric $0/1$ matrix on $\Ind(H)$ with
 $S_H[I,J]=[I\cap J=\emptyset]$, and $\mu(H)$ its largest eigenvalue. Then
 $i(C_n\square H)=\tr S_H^n$ for $n\ge2$, and, $S_H$ being primitive,
 $\mu(H)=\lim_N i(H\square P_N)^{1/N}$.
+
+The non-strict form of the next theorem is essentially known. For $d=2$,
+Calkin and Wilf \cite{CW98} bounded $\kappa$ above using
+$\mu^{2p}\le\tr S^{2p}$. For symmetric nearest-neighbour shifts of finite type
+in any dimension, Friedland and Peled \cite[Thms.~3.1, 3.4]{FP05} bounded the
+entropy above by the normalised log spectral radius of the transfer matrix of
+a torus with even sides; see \cite{FP09} for the extension to pressure. For
+hard squares their Theorem~3.4 reads
+$\kappa_d^{\,n^{d-1}}\le\lambda_d(n)$ for even $n$, and with
+$\lambda_d(n)^n\le a_d(n)$ this gives $\kappa_d^{\,n^d}\le a_d(n)$. For our
+purposes the point is strictness, since $E_d$ is defined by equality. We give
+a short self-contained proof, whose induction on the dimension is that of
+\cite{FP05}.
 
 \begin{theorem}\label{thm:even}
 For all $d\ge1$ and even $n\ge2$, $a_d(n)>\kappa_d^{\,n^d}$.
@@ -239,10 +261,6 @@ i(X)\ge\mu(H)^n=\Bigl(\lim_N i(H\square P_N)^{1/N}\Bigr)^n\ge\kappa_d^{\,n|H|}=\
 At $j=d$ the inequality from (a) is strict.
 \end{proof}
 
-The inequality $\kappa_d\le a_d(n)^{1/n^d}$ for even $n$ is of the kind
-that follows from transfer matrices or reflection positivity, and is
-probably known in some form; its consequences here are new.
-
 \begin{corollary}\label{cor:even}
 $E_d$ contains no even integer. In particular no power of $2$ lies in
 $E_d$, the $p=2$ cases of \cite[Prop.~5.5, Thm.~5.9]{Svoray26} are vacuous,
@@ -253,12 +271,15 @@ for even $n$.
 \end{corollary}
 
 \subsection{Exact counts}
-We computed $a_2(n)=\tr T_n^{\,n}$, with $T_n=S_{C_n}$ of order equal to
-the Lucas number $L_n$, for $n\le19$, by modular arithmetic and the Chinese
-remainder theorem (Table~\ref{tab:torus}; checked against brute force for
-$n\le5$ and against the congruences $a_2(p)\equiv1\pmod p$,
-$a_2(p^k)\equiv a_2(p^{k-1})\pmod{p^k}$ of \cite{Svoray26}). Every prime
-$p\le19$ has $\nu_p(a_2(p)-1)=1$, hence is tame.
+The numbers $a_2(n)$ are sequence A027683 of the OEIS \cite{OEIS}, which
+lists them for $n\le32$ in a table by R.~Matsuo. As a check we recomputed
+$a_2(n)=\tr T_n^{\,n}$ for $2\le n\le19$, with $T_n=S_{C_n}$ of order equal to
+the Lucas number $L_n$, by modular arithmetic and the Chinese remainder
+theorem (Table~\ref{tab:torus}). All our values agree with the OEIS. For
+$20\le n\le32$ we rely on the OEIS values. All values for $2\le n\le32$ satisfy
+the congruences $a_2(p)\equiv1\pmod p$ and, for $k\ge2$,
+$a_2(p^k)\equiv a_2(p^{k-1})\pmod{p^k}$ of \cite{Svoray26}, where they apply.
+Every prime $p\le31$ has $\nu_p(a_2(p)-1)=1$, hence is tame.
 
 \begin{table}[ht]
 \centering\footnotesize
@@ -287,21 +308,23 @@ $n$ & $a_2(n)$ & $\varepsilon_n$\\
 19 & 7712698030042674067107727816310797801482842162595818856783532983 & $-2.63\cdot10^{-6}$\\
 \bottomrule
 \end{tabular}
-\caption{Independent sets of the $n\times n$ torus, and
-$\varepsilon_n=a_2(n)/\kappa^{n^2}-1$.}\label{tab:torus}
+\caption{Independent sets of the $n\times n$ torus (OEIS A027683, recomputed
+here), and $\varepsilon_n=a_2(n)/\kappa^{n^2}-1$. We follow \cite{Svoray26} in
+setting $a_2(1)=2$; the OEIS has $1$.}\label{tab:torus}
 \end{table}
 
-The sign of $\varepsilon_n$ alternates, with $\varepsilon_n\approx
-2(-0.49)^n$. Since the 18 rigorous decimals of $\kappa$ fix
-$\kappa^{n^2}$ to relative error below $10^{-15}$ for $n\le19$:
+From $n=2$ on, the sign of $\varepsilon_n$ alternates, with
+$\varepsilon_n\approx2(-0.49)^n$; at $n=31$ and $32$ it is
+$-4.87\cdot10^{-10}$ and $+2.37\cdot10^{-10}$. Liang \cite{Liang25} observed
+a similar parity effect in estimates of $\kappa$ from strips. The rigorous
+bounds of \cite{CR14,CR18} fix $\kappa^{n^2}$ to relative error below
+$10^{-15}$ for $n\le32$, so the signs are rigorous given the exact counts:
 
 \begin{proposition}\label{prop:small}
-$a_2(n)\ne\kappa^{n^2}$ for $n\le19$.
+For $2\le n\le32$, $a_2(n)>\kappa^{n^2}$ if $n$ is even and
+$a_2(n)<\kappa^{n^2}$ if $n$ is odd. In particular
+$E_2\cap[1,32]=\emptyset$.
 \end{proposition}
-
-Numerically, with our digits, $\kappa^m$ is at distance at least
-$2.7\cdot10^{-5}$ from $\mathbb Z$ for all $m\le939$; since any $n\in E_2$
-has $\kappa^{n^2}\in\mathbb Z$, $E_2\cap[1,30]=\emptyset$.
 
 \subsection{Lattice reduction}
 For $D\le40$ we used LLL \cite{LLL82} to reduce the lattice with rows
@@ -328,7 +351,7 @@ height below $H_D$ (numerical).}\label{tab:lll}
 
 \begin{corollary}[numerical]
 If $E_2\ne\emptyset$ then $\deg\kappa\ge20$. If $E_2$ contains a prime
-power $p^k$ with $p\le19$, then $\deg\kappa=p^{2k}\ge 7^4=2401$.
+power $p^k$ with $p\le31$, then $\deg\kappa=p^{2k}\ge 7^4=2401$.
 \end{corollary}
 
 \begin{proof}
@@ -337,7 +360,8 @@ conjugates have modulus $\kappa$ and its monic minimal polynomial of degree
 $D$ has coefficients at most $\binom{D}{j}\kappa^j$. For $D\le19$ this
 cap is below $H_D$. For the second claim, $p$ is tame, so
 $D=p^{2k}$ by \cite[\S5]{Svoray26}; $p$ is odd by
-Corollary~\ref{cor:even} and $p^k\ge31$, the smallest option being $49$.
+Corollary~\ref{cor:even} and $p^k\ge33$ by Proposition~\ref{prop:small}, the
+smallest option being $49$.
 \end{proof}
 
 Neither criterion of \cite[Cor.~4.16]{Svoray26} for transcendence holds
@@ -347,8 +371,8 @@ route cannot settle algebraicity; it can at most show $E_2=\emptyset$.
 
 \section{Odd \texorpdfstring{$n$}{n}}\label{sec:odd}
 
-Table~\ref{tab:torus} suggests $a_2(n)<\kappa^{n^2}$ for odd $n$, which
-with Theorem~\ref{thm:even} would give $E_2=\emptyset$. The natural
+Proposition~\ref{prop:small} suggests $a_2(n)<\kappa^{n^2}$ for all odd
+$n\ge3$, which with Theorem~\ref{thm:even} would give $E_2=\emptyset$. The natural
 statement is a mirror image of step (a). For a simplicial complex $\Delta$
 (a family of finite sets closed under subsets, containing $\emptyset$) let
 $M_\Delta$ be its disjointness matrix and $\rho$ its spectral radius.
@@ -358,8 +382,11 @@ For every simplicial complex $\Delta$ and every odd $n$,
 $\tr M_\Delta^{\,n}\le\rho(M_\Delta)^n$.
 \end{conjecture}
 
-For $\Delta=\Ind(H)$ this says $i(C_n\square H)\le\mu(H)^n$; for
-$H=K_1$ it is $\varphi^n+\psi^n<\varphi^n$.
+For $\Delta=\Ind(H)$ and $n\ge3$ this says $i(C_n\square H)\le\mu(H)^n$. For
+$H=K_1$ it is $\varphi^n+\psi^n<\varphi^n$, where
+$\varphi,\psi=(1\pm\sqrt5)/2$, and for $H=C_3$, $n=3$ it is the example
+$34<36.03\ldots$ of \cite[Rem.~2.16]{Svoray26}. We have not found the
+conjecture in the literature.
 
 \begin{proposition}
 If Conjecture~\ref{conj:D} holds for $\Ind(P_N)$ $(N\ge1)$ and, strictly,
@@ -435,6 +462,10 @@ Y.-B. Chan and A. Rechnitzer, \emph{Upper bounds on the growth rates of
 hard squares and related models via corner transfer matrices}, Linear
 Algebra Appl. \textbf{555} (2018), 139ff., arXiv:1411.7442.
 
+\bibitem{CW98}
+N.~J. Calkin and H.~S. Wilf, \emph{The number of independent sets in a grid
+graph}, SIAM J. Discrete Math. \textbf{11} (1998), 54--60.
+
 \bibitem{Finch}
 S.~R. Finch, \emph{Mathematical Constants}, Cambridge Univ. Press, 2003,
 \S5.12.
@@ -443,6 +474,21 @@ S.~R. Finch, \emph{Mathematical Constants}, Cambridge Univ. Press, 2003,
 M.~T. Fishman, L. Vanderstraeten, V. Zauner-Stauber, J. Haegeman and
 F. Verstraete, \emph{Faster methods for contracting infinite
 two-dimensional tensor networks}, Phys. Rev. B \textbf{98} (2018), 235148.
+
+\bibitem{FLM10}
+S. Friedland, P.~H. Lundow and K. Markstr\"om, \emph{The $1$-vertex transfer
+matrix and accurate estimation of channel capacity}, IEEE Trans. Inform.
+Theory \textbf{56} (2010), 3692--3699, arXiv:math-ph/0603001.
+
+\bibitem{FP05}
+S. Friedland and U.~N. Peled, \emph{Theory of computation of multidimensional
+entropy with an application to the monomer--dimer problem}, Adv. in Appl.
+Math. \textbf{34} (2005), 486--522, arXiv:math/0402009.
+
+\bibitem{FP09}
+S. Friedland and U.~N. Peled, \emph{The pressure, densities and first order
+phase transitions associated with multidimensional SOFT}, arXiv:0906.5176,
+2009.
 
 \bibitem{LLL82}
 A.~K. Lenstra, H.~W. Lenstra and L. Lov\'asz, \emph{Factoring polynomials
@@ -455,6 +501,15 @@ constants of grid graphs and their variants}, arXiv:2507.04007, 2025.
 \bibitem{NO96}
 T. Nishino and K. Okunishi, \emph{Corner transfer matrix renormalization
 group method}, J. Phys. Soc. Jpn. \textbf{65} (1996), 891--894.
+
+\bibitem{OEIS}
+OEIS Foundation Inc., \emph{The On-Line Encyclopedia of Integer Sequences},
+sequence A027683, \url{https://oeis.org/A027683}.
+
+\bibitem{Pavlov12}
+R. Pavlov, \emph{Approximating the hard square entropy constant with
+probabilistic methods}, Ann. Probab. \textbf{40} (2012), 2362--2399,
+arXiv:1011.1983.
 
 \bibitem{Svoray26}
 Y. Svoray, \emph{The algebraicity problem for hard-core entropy constants

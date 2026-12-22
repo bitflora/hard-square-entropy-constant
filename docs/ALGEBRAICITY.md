@@ -16,20 +16,21 @@ transcendental, and the paper gives no route by which one could. What we did
 establish:
 
 1. **A proof (elementary, any d):** for every even n, a_d(n) > κ_d^{n^d}.
+   (The non-strict bound is essentially Friedland–Peled 2005; see §1.)
    So Svoray's exceptional set E_d = {n : a_d(n) = κ_d^{n^d}} contains no even
    number. This settles half of the case analysis his §5 leaves open: the
    whole p = 2 branch (Prop 5.5(2), Thm 5.9(3) for p = 2) is vacuous. It also
    closes the gap in his Thm 1.1(b) along even n.
-2. **Rigorous, from exact counts:** a_2(n) ≠ κ^{n²} for all n ≤ 19. This uses
-   the exact integers a_2(n) and only the 18 rigorously known decimals of κ.
-   **Numerical (our 175 digits):** E_2 ∩ [1, 30] = ∅.
+2. **Rigorous, from exact counts:** for 2 ≤ n ≤ 32, a_2(n) − κ^{n²} has sign
+   (−1)^n, so E_2 ∩ [1, 32] = ∅. This uses only the exact integers a_2(n) (OEIS
+   A027683; we recomputed n ≤ 19) and the 18 rigorously known decimals of κ.
 3. **Numerical:** κ is not a root of any integer polynomial of degree D with
    coefficients below H_D. The bound ranges from H_2 = 10^56.8 to
    H_10 = 10^14.6 and H_40 = 10^2.5 (table below). Svoray proves only that κ
    is not a quadratic unit; this table excludes all quadratic irrationals of
    height < 10^56.
 4. **Combined with Svoray §5:** if E_2 ≠ ∅, then deg κ ≥ 20. If E_2 contains
-   a prime power p^k with p ≤ 19, then deg κ = p^{2k} ≥ 7⁴ = 2401.
+   a prime power p^k with p ≤ 31, then deg κ = p^{2k} ≥ 7⁴ = 2401.
 5. **Conjecture, strongly supported:** for odd n ≥ 3,
    a_2(n) < λ₀(n)^n < κ^{n²}, where λ₀(n) is the top eigenvalue of the
    width-n periodic transfer matrix. Together with (1) this would give
@@ -122,9 +123,11 @@ cyclic factors. For j = d, the last application of (a) is strict:
 **a_d(n) > κ_d^{n^d}.** ∎
 
 For d = 1 this is L_n = φ^n + ψ^n > φ^n. The inequality
-κ_d ≤ a_d(n)^{1/n^d} for even n is the standard "even torus" upper bound (a
-transfer-matrix or reflection-positivity fact), so it is probably known. What
-is new here is the use: it settles Svoray's E_d on the even integers.
+κ_d ≤ a_d(n)^{1/n^d} for even n is essentially known. Friedland–Peled
+(math/0402009, Thms 3.1 and 3.4) prove κ_d^{n^{d−1}} ≤ λ_d(n) for even n by the
+same trace bound and induction on dimension, and λ_d(n)^n ≤ a_d(n) is immediate.
+Calkin–Wilf (1998) used the d = 2 trace bound. What is new here is the
+strictness and its use: it settles Svoray's E_d on the even integers.
 
 **Consequences for the paper.**
 
@@ -136,7 +139,14 @@ is new here is the use: it settles Svoray's E_d on the even integers.
 * The lower bound in Thm 2.6(1) improves to a_d(n) ≥ κ^{n^d} for even n. Then
   0 < n^{−d} log a_d(n) − log κ_d ≤ ((1 + 1/n)^d − 1) log κ_d.
 
-## 2. Exact torus counts a_2(n), n ≤ 19
+## 2. Exact torus counts a_2(n)
+
+**Prior art:** these are OEIS A027683, whose b-file (R. Matsuo) goes to n = 32.
+Our values for 2 ≤ n ≤ 19 agree with it (the OEIS has a(1) = 1; Svoray sets 2).
+[`scripts/torus_signs.py`](../scripts/torus_signs.py) checks the b-file against
+the rigorous bounds on κ: a_2(n) − κ^{n²} has sign (−1)^n for 2 ≤ n ≤ 32
+([`runs/torus_signs.txt`](../runs/torus_signs.txt)). We did not recompute
+n = 20…32, but those values pass all the congruences below.
 
 Computed as tr T_n^n, where T_n is the transfer matrix on Ind(C_n), of size
 equal to the Lucas number L_n. The arithmetic is modulo 11–13 primes of
@@ -176,10 +186,11 @@ hold:
 The even-n signs are the theorem above. For odd n ≤ 19, |ε_n| ≥ 2.6·10⁻⁶,
 while the 18 rigorous decimals of κ (Chan–Rechnitzer bounds) fix κ^{n²} to
 relative error < 10⁻¹⁵. So **a_2(n) ≠ κ^{n²} for n ≤ 19 is rigorous.**
+With the OEIS values the same argument reaches n = 32.
 
 **Integer powers.** Using our 175 digits, κ^m is at least 2.75·10⁻⁵ from the
 nearest integer for every m ≤ 939. Any n ∈ E_2 would need κ^{n²} = a_2(n) ∈ Z,
-so **E_2 ∩ [1, 30] = ∅** (numerical). The minimum falls at m = 289 = 17². That
+so E_2 ∩ [1, 30] = ∅ numerically (superseded by the rigorous n ≤ 32). The minimum falls at m = 289 = 17². That
 is a coincidence: κ^{289} ≈ 10^{51} and is not close to a_2(17).
 
 **Where the alternation comes from.** Write a_2(n) = λ₀^n (1 + Σ_{i≥1} (λ_i/λ₀)^n)
@@ -241,12 +252,12 @@ then has coefficients ≤ max_j binom(D, j) κ^j < (1 + κ)^D. The script
 computes this cap exactly (10^{6.8} at D = 19, 10^{7.2} at D = 20). For
 D ≤ 19 the cap is below H_D, so **E_2 ≠ ∅ ⇒ deg κ ≥ 20** (numerical).
 
-**Combined with tameness.** ν_p(a_2(p) − 1) = 1 for every prime p ≤ 19
+**Combined with tameness.** ν_p(a_2(p) − 1) = 1 for every prime p ≤ 31
 (exact). So these primes are tame, and Cor 5.8 gives
-deg a_2(p^k)^{1/p^{2k}} = p^{2k}. If p^k ∈ E_2 with p ≤ 19, then p is odd (§1)
-and p^k ≥ 31 (§2), so D = p^{2k}. The smallest option is p^k = 49, D = 2401.
+deg a_2(p^k)^{1/p^{2k}} = p^{2k}. If p^k ∈ E_2 with p ≤ 31, then p is odd (§1)
+and p^k ≥ 33 (§2), so D = p^{2k}. The smallest option is p^k = 49, D = 2401.
 The others are 81 → 6561, 121 → 14641, 125 → 15625, 169 → 28561. Any other
-element of E_2 is odd and ≥ 31. By Prop 5.3, all elements of E_2 share an
+element of E_2 is odd and ≥ 33. By Prop 5.3, all elements of E_2 share an
 odd prime.
 
 ## 4. Why this route cannot reach transcendence

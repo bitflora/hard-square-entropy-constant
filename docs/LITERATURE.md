@@ -1,6 +1,7 @@
 # Prior art: the hard-square entropy constant κ
 
-Search done 2026-12-16 (web search, arXiv, OEIS). Papers were read from full text
+Search done 2026-12-16, extended 2026-12-21 to the torus counts and the
+even/odd-n inequalities (web search, arXiv, OEIS; not MathSciNet). Papers were read from full text
 (PDF → text), not abstracts, unless marked otherwise.
 
 ## Bottom line
@@ -48,12 +49,20 @@ Upper bounds with this method cost exponential time in the number of digits.
 | Nyckees et al., arXiv:2205.02508 (2022) | none | CTMRG for the hard-square phase transition, not κ(1). |
 | arXiv:2501.00227 (2025) | none | Tensor-network CSP tutorial that uses hard squares as an example (lattices up to L ≈ 39). |
 | Svoray, *The algebraicity problem for hard-core entropy constants on the discrete hypertori*, arXiv:2608.28332 v2 (Sep 2026, math.NT) | κ₂ ≈ 1.503048 only | Arithmetic nature of κ_d (d = 2 is hard squares), not numerics. Counts a_d(n) on the torus (Z/nZ)^d; same limit as the open grid. Thm 2.6: \|n^{−d} log a_d(n) − log κ_d\| ≤ d log 2 / n. Congruences a_d(p^k) ≡ a_d(p^{k−1}) (mod p^k), p-adic limits, tame primes. Conditional results (κ_d algebraic): Liouville bounds (Thm 4.15), and constraints on E_d = {n : a_d(n) = κ_d^{n^d}} (§5: if p^k ∈ E_d then deg κ_d is a power of p, κ_d ≡ 1 above p, …). Not a quadratic unit (Prop 5.17). Algebraicity left open. Read in full (§5 from the PDF). Our follow-up, with a proof that E_d has no even elements, exact a_2(n) for n ≤ 19, and LLL exclusions: [ALGEBRAICITY.md](ALGEBRAICITY.md). |
+| Pavlov, *Approximating the hard square entropy constant with probabilistic methods*, arXiv:1011.1983, Ann. Probab. 40 (2012) 2362 (abstract only) | none | Strip entropy differences h_{n+1} − h_n → log κ at least exponentially fast. |
+| Friedland & Peled, *Theory of computation of multidimensional entropy…*, math/0402009, Adv. Appl. Math. 34 (2005) 486 (§§1, 3 read) | none | **Prior art for our even-n theorem.** Thms 3.1, 3.4: for symmetric nearest-neighbour SFTs, entropy ≤ normalised log spectral radius on tori with even sides. Gives κ_d^{n^d} ≤ a_d(n), non-strict. Extended to pressure in arXiv:0906.5176. |
+| OEIS A027683 | none | **Prior art for our a_2(n).** Independent sets of the n×n torus; b-file by R. Matsuo to n = 32. Matches ours for 2 ≤ n ≤ 19. Rectangular tori: A399349. |
 | OEIS A085850 | 44 terms (Baxter) | Not updated with Chan–Rechnitzer. |
 
 No 2023–2026 paper was found that computes κ(1) beyond Chan–Rechnitzer.
 Searches covered "hard square entropy constant" with 2025/2026, exact digit
 strings, "hard squares growth rate", CTMRG/VUMPS/tensor-network high precision,
 and citations of Chan–Rechnitzer.
+
+No prior statement was found of the strict even-n inequality, the odd-n trace
+conjecture for disjointness matrices of complexes, or the rotated-lattice CTMRG
+comparison. Svoray's Rem 2.16 notes the n = 3 case a_2(3) = 34 < λ_2(3)³ ≈ 36.03
+of the conjecture. No paper citing Svoray was found.
 
 ## Implications for this project
 
