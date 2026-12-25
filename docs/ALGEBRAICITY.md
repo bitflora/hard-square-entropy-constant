@@ -39,6 +39,11 @@ establish:
    clean inequality, (G). (G) is unproved but holds in every test, including
    a directed counterexample search (§5d).
 
+6. **Theorem (2026-12-24, computer-assisted):** a_2(n) < κ^{n²} for all
+   sufficiently large odd n, so E_2 is finite. The proof is in
+   [ODD_LARGE_N.md](ODD_LARGE_N.md) and does not use (G) or (D). It gives no
+   explicit threshold, so the conjecture in (5) stays open for odd n ≥ 33 up to it.
+
 The paper's two transcendence criteria (Cor 4.16) do not hold for κ, at
 least numerically, so this route cannot prove transcendence. See the last
 section.

@@ -1,0 +1,4 @@
+tilt, last step N/E: F <= 1.0 certified, 289776 cells
+tilt, last step S/W: F <= 1.0 certified, 4928 cells
+no tilt: F <= 0.84 certified, 16592 cells
+theta = exp(-2T) = 0.45475339316794017 ALL CERTIFIED

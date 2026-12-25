@@ -27,6 +27,8 @@ docs/RESULTS.md for the evidence.
 * **GPU offload design:** [docs/GPU_PLAN.md](docs/GPU_PLAN.md).
 * **Is κ algebraic?** [docs/ALGEBRAICITY.md](docs/ALGEBRAICITY.md): exact torus
   counts, LLL exclusions, and what they add to Svoray's arXiv:2608.28332.
+* **a_2(n) < κ^{n²} for large odd n:** [docs/ODD_LARGE_N.md](docs/ODD_LARGE_N.md),
+  a computer-assisted proof that Svoray's exceptional set E_2 is finite.
 
 ## Build and run
 
