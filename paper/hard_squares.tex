@@ -38,7 +38,10 @@ prime $2$, from Svoray's exceptional set. With the known exact values of
 $a_2(n)$ for $n\le 32$ and lattice reduction on our digits, we show
 that the exceptional set contains no $n\le32$, that a nonempty exceptional set
 forces $\deg\kappa\ge 20$, and that $\kappa$ is not algebraic of low
-degree and height. For odd $n$ we reduce the remaining case to a trace
+degree and height. For all sufficiently large odd $n$ we prove
+$a_2(n)<\kappa^{n^2}$, with computer assistance, so the exceptional set is finite. The proof compares the odd torus with
+its bipartite double cover, using Weitz's self-avoiding-walk tree and FKG. We
+reduce the statement for every odd $n$ to a trace
 inequality for disjointness matrices of simplicial complexes, which we
 conjecture and test.
 \end{abstract}
@@ -81,6 +84,9 @@ independent check of the truncation error. Decimals 88--175 are new.
 $E_d=\{n:a_d(n)=\kappa_d^{n^d}\}$ of \cite{Svoray26}. For $d=2$ we add
 exclusions for $n\le32$ and a conditional degree bound
 (\S\ref{sec:arith}).
+\item The inequality $a_2(n)<\kappa^{n^2}$ for all sufficiently large odd $n$
+(Theorem~\ref{thm:odd}), so that $E_2$ is finite. The proof is
+computer-assisted and gives no explicit threshold (\S\ref{sec:large}).
 \item A reduction of $E_2=\emptyset$ to a trace inequality on simplicial
 complexes, and an equivalent weighted form of it that can be tested by
 optimisation (\S\ref{sec:odd}).
@@ -373,8 +379,268 @@ route cannot settle algebraicity; it can at most show $E_2=\emptyset$.
 \section{Odd \texorpdfstring{$n$}{n}}\label{sec:odd}
 
 Proposition~\ref{prop:small} suggests $a_2(n)<\kappa^{n^2}$ for all odd
-$n\ge3$, which with Theorem~\ref{thm:even} would give $E_2=\emptyset$. The natural
-statement is a mirror image of step (a). For a simplicial complex $\Delta$
+$n\ge3$, which with Theorem~\ref{thm:even} would give $E_2=\emptyset$. We
+prove this for all large odd $n$, and then discuss a conjecture that would
+cover every odd $n$.
+
+\subsection{Large odd \texorpdfstring{$n$}{n}}\label{sec:large}
+
+\begin{theorem}\label{thm:odd}
+There is $n_0$ such that $a_2(n)<\kappa^{n^2}$ for every odd $n\ge n_0$.
+\end{theorem}
+
+The proof is computer-assisted: it uses two numerical inequalities,
+\eqref{eq:contr} and \eqref{eq:R} below, verified in \S\ref{sec:cert}. It
+gives no explicit $n_0$.
+
+\begin{corollary}\label{cor:finite}
+$E_2$ is finite, and all its elements are odd and at least $33$. If $\kappa$ is
+algebraic, then $\deg a_2(n)^{1/n^2}\to\infty$ as $n\to\infty$.
+\end{corollary}
+
+\begin{proof}
+Combine Theorems~\ref{thm:even} and~\ref{thm:odd} with
+Proposition~\ref{prop:small}, and then use \cite[Thm.~4.15(2)]{Svoray26}.
+\end{proof}
+
+The idea is to compare $G=C_n\square C_n$ with its bipartite double cover
+$\widehat G=G\times K_2$. For $x\in\mathbb Z^2$ write $|x|=x_1+x_2$. For odd $n$ the
+map $x\mapsto(x\bmod n,\,|x|\bmod2)$ identifies
+\[
+\widehat G=\mathbb Z^2/\Lambda,\qquad \Lambda=\{(an,bn):a+b\text{ even}\},
+\]
+a bipartite torus with $2n^2$ vertices.
+
+\subsubsection*{The double cover}
+An independent set of $G\times K_2$ is a pair $(A,A')$ of vertex sets of $G$
+with no edge of $G$ between $A$ and $A'$. The following identity is the counting
+behind Zhao's inequality $i(G)^2\le i(G\times K_2)$ \cite{Zhao10}.
+
+\begin{lemma}\label{lem:cover}
+For every finite graph $G$ and $(A,A')$ uniform on $\Ind(G\times K_2)$,
+\[
+i(G)^2=i(G\times K_2)\cdot\Pr\bigl(G[A\triangle A']\text{ is bipartite}\bigr).
+\]
+\end{lemma}
+
+\begin{proof}
+Fix $S=A\cap A'$ and $W=A\triangle A'$. Then $S$ is independent and has no edge to
+$W$, and given this, $(A,A')$ is admissible exactly when each component of $G[W]$
+lies in $A$ or in $A'$. This gives $2^{c(W)}$ pairs, $c(W)$ being the number of
+components. Now count pairs $(I,J)$ of independent sets of $G$ with $I\cap J=S$ and
+$I\triangle J=W$. The conditions on $S$ are the same, and $I,J$ must properly
+$2$-colour each component of $G[W]$. This gives $2^{c(W)}$ pairs if $G[W]$ is
+bipartite and none otherwise.
+\end{proof}
+
+Let $Q_n$ be the probability that $G[A\triangle A']$ contains an odd cycle, for
+$G=C_n\square C_n$, and define $\eta_n$ by $i(\widehat G)=\kappa^{2n^2}(1+\eta_n)$. Then
+\begin{equation}\label{eq:QE}
+a_2(n)^2=\kappa^{2n^2}(1+\eta_n)(1-Q_n),
+\end{equation}
+so it suffices that $\eta_n<Q_n$ for all large odd $n$.
+
+\subsubsection*{Upper bound for $\eta_n$}
+Let $z\in(0,1]$ be the activity. By Weitz \cite{Weitz06}, the occupation
+probability of a vertex $v$ of a finite graph equals that of the root of the tree of
+self-avoiding walks from $v$, in which a walk that closes a cycle ends in a leaf
+pinned to be occupied or empty according to a fixed order of the edges at the
+closing vertex. On quotients of $\mathbb Z^2$ we order edges by direction, so
+that the pinning depends only on the directions of the steps.
+
+For a tree vertex $u$ let $R_u=z\prod_i(1+R_i)^{-1}$ over its unpinned
+children, or $R_u=0$ if some child is pinned occupied, and let
+$p_u=R_u/(1+R_u)$. Fix $\beta=0.57$ and let $\xi$ be the coordinate with
+$d\xi=p^\beta\,d\log R=R^{\beta-1}(1+R)^{-\beta}dR$, so that $0\le\xi\le1/\beta$ for
+$0\le R\le1$. Since $d\log R_u=-\sum_ip_i\,d\log R_i$,
+\begin{equation}\label{eq:deriv}
+\frac{\partial\xi_u}{\partial\xi_i}=-p_u^{\beta}\,p_i^{1-\beta}.
+\end{equation}
+A vertex other than the root has at most three children. Put $\tau=0.394$ and
+$h=0.75$. The certified input is that for all $p_1,p_2,p_3\in[0,\frac12]$, with
+$q=\prod_i(1-p_i)$ and $p=q/(1+q)$,
+\begin{equation}\label{eq:contr}
+p^\beta\sum_ip_i^{1-\beta}\le0.84,\qquad
+p^\beta\sum_i\alpha_ip_i^{1-\beta}\le1
+\end{equation}
+both for $\alpha=(e^\tau,e^\tau,he^{-\tau})$ and for
+$\alpha=(e^{-\tau},e^{-\tau},e^{\tau}/h)$. Missing children correspond to $p_i=0$. For
+$z<1$ we have $p=zq/(1+zq)$, which is smaller, and the range of the $p_i$
+shrinks, so \eqref{eq:contr} still holds.
+
+Give a tree vertex reached by a step $+e_1$ or $+e_2$ the weight $1$ and one
+reached by $-e_1$ or $-e_2$ the weight $h$. After a positive step a
+nonbacktracking walk has two positive and one negative continuation, and after a
+negative step the reverse. So the second part of \eqref{eq:contr} and induction up the
+tree show the following. For every $u$ other than the root and every finite antichain
+$D$ of descendants of $u$,
+\begin{equation}\label{eq:tilt}
+\sum_{w\in D}e^{\tau|x_w-x_u|}\prod_{u\to w}p^{\beta}p_i^{1-\beta}\le\frac1h,
+\end{equation}
+where the product runs over the edges of the path from $u$ to $w$, $x_w$ is the
+endpoint of the walk $w$ in $\mathbb Z^2$, and each tree vertex may use its own
+admissible values of $p$ and $p_i$. By symmetry the same holds for the tilts
+$\tau(\pm x_1\pm x_2)$. If $u$ is the root, only the constant changes.
+
+\begin{proposition}\label{prop:eta}
+There is $C$ with $\bigl|\tfrac1{2n^2}\log i(\widehat G)-\log\kappa\bigr|\le C\gamma^n$
+for all odd $n\ge3$, where $\gamma=e^{-2\tau}=0.45475\ldots$. In particular
+$\eta_n=O(n^2\gamma^n)$.
+\end{proposition}
+
+\begin{proof}
+Let $\Lambda_N=2N\mathbb Z^2$ and $B_N=\mathbb Z^2/\Lambda_N$. Compare the trees of
+$\widehat G$ and $B_N$, reading both as sets of walks $x_0,x_1,\dots$ in $\mathbb Z^2$. A
+walk that closes a cycle in $\mathbb Z^2$ does so in both trees, with the same
+pinning. So the trees agree except below the walks $w=(x_0,\dots,x_k)$ that
+have a child $x_{k+1}$ with $x_{k+1}-x_i=\omega$ for some $i\le k$ and some nonzero
+$\omega\in\Lambda\cup\Lambda_N$. Let $D$ be the antichain of minimal such $w$. For
+$w\in D$ the two values of $\xi_w$ differ by at most $1/\beta$. Above $D$ the two
+recursions coincide, so by \eqref{eq:deriv} and the mean value theorem, applied at each
+tree vertex, the values of $\xi$ at each child of the root differ by at most
+$\beta^{-1}\sum_w\prod p^\beta p_i^{1-\beta}$, summed over the $w\in D$ below that child, for
+some admissible $p$ and $p_i$.
+
+Split the walk $w$ at $u=(x_0,\dots,x_i)$. By the first part of \eqref{eq:contr}, the
+sum over $u$ of the products from the root to $u$ is at most a constant times
+$\sum_k0.84^k$. From $u$ to $w$ the walk has displacement $\omega$ minus a unit
+step. For $\omega=(an,bn)\in\Lambda$ use \eqref{eq:tilt} with the signs of $a$ and
+$b$. The sum over $w$ is then at most a constant times $e^{-\tau n(|a|+|b|)}$. As
+$a+b$ is even, $|a|+|b|\ge2$ for $\omega\ne0$, so the sum over $\omega\in\Lambda$ is
+$O(\gamma^n)$. Likewise $\Lambda_N$ contributes $O(e^{-2\tau N})$. At the root,
+$dp=-p(1-p)\sum_ip_i^{1-\beta}\,d\xi_i$ and $p\le z$, so the occupation probabilities
+$p_{\widehat G}(z)$ and $p_{B_N}(z)$ differ by $O\bigl(z(\gamma^n+e^{-2\tau N})\bigr)$,
+uniformly in $z\in(0,1]$.
+
+For a vertex-transitive graph $\Gamma$, let $i(\Gamma;z)$ count independent sets $I$
+with weight $z^{|I|}$. Then
+$|\Gamma|^{-1}\log i(\Gamma;1)=\int_0^1p_\Gamma(z)\,dz/z$. Subtract these formulas for
+$\widehat G$ and $B_N$ and let $N\to\infty$, using
+$|B_N|^{-1}\log i(B_N)\to\log\kappa$.
+\end{proof}
+
+The first part of \eqref{eq:contr} alone gives strong spatial mixing on $\mathbb Z^2$ and
+its quotients: the influence of a boundary condition on a vertex decays
+exponentially in the distance. This is Weitz's theorem, since $1<27/16$, the
+uniqueness threshold of the $4$-regular tree. So there is a unique hard-core measure
+$\nu$ on $\mathbb Z^2$ at $z=1$, the measures on large tori converge to it locally, and
+distant finite windows become independent.
+
+\subsubsection*{Lower bound for $Q_n$}
+Let $\sigma_x\in\{0,1\}$ be the occupation of $x$, and
+$c(x)=\operatorname{Cov}_\nu(\sigma_0,\sigma_x)$. Van den Berg and Steif
+\cite[Thm.~2.4]{BS94} proved that on a finite bipartite graph, for two independent
+hard-core configurations $\sigma,\sigma'$,
+\begin{equation}\label{eq:BS}
+\Pr\bigl(u\leftrightarrow v\text{ in }\{\sigma\ne\sigma'\}\bigr)
+=2\,\bigl|\operatorname{Cov}(\sigma_u,\sigma_v)\bigr|,
+\end{equation}
+the covariance being $\ge0$ if $u,v$ have the same parity and $\le0$ otherwise. In
+particular $(-1)^{|x|}c(x)=|c(x)|$.
+
+\begin{proposition}\label{prop:Q}
+For every $\ell\ge1$, $\displaystyle\liminf_{n\to\infty,\ n\text{ odd}}Q_n^{1/n}\ge|c(\ell,0)|^{1/\ell}$.
+\end{proposition}
+
+\begin{proof}
+Order configurations on the bipartite graph $\widehat G=G\times K_2$ upwards on the
+first layer and downwards on the second. The hard-core measure satisfies the FKG
+lattice condition for this order \cite[(3.1)]{BS94}. The event $v\in A\setminus A'$
+is increasing, and hence so is the event that two vertices are connected
+in $A\setminus A'$ inside a given set.
+
+Let $u_j=(j\ell,0)$ for $0\le j<m$ and $u_m=u_0$, where the last gap
+$\ell'=n-(m-1)\ell$ lies in $[\ell,2\ell)$. Fix $r\ge2\ell$, let $n>2r$, and let $F_j$ be the event
+that $u_j$ and $u_{j+1}$ are connected in $A\setminus A'$ within distance $r$ of
+$u_j$. On $\bigcap_jF_j$ there is a closed walk in $A\setminus A'$ that lifts to
+a walk from $0$ to $(n,0)$ in $\mathbb Z^2$. Its length has the parity of $n$, so it is odd
+and $G[A\triangle A']$ contains an odd cycle. By FKG, $Q_n\ge\prod_j\Pr(F_j)$.
+
+Let $n\to\infty$ with $r$ fixed. The $r$-ball about $u_j$ in $G$ has two lifts to
+$\widehat G$, whose distance tends to infinity. So in this ball $(A,A')$ converges to
+two independent samples $\sigma,\sigma'$ of $\nu$, with the roles of $A$ and $A'$ exchanged on
+odd sites. Hence, for gap $\ell$, $\Pr(F_j)$ tends to the probability that $\sigma_0=1$,
+$\sigma'_0=0$ and $0$ is connected to $(\ell,0)$ in $\{\sigma\ne\sigma'\}$ within
+distance $r$. By the symmetry between $\sigma$ and $\sigma'$, and by \eqref{eq:BS} on large
+tori, this is at least $|c(\ell,0)|-\varepsilon_r$, where $\varepsilon_r$ is the sum of $|c(y)|$
+over the sites $y$ at distance $r$ from $0$. By exponential decay
+$\varepsilon_r\to0$. The factor with the last gap has a positive limit for each of
+the $\ell$ possible values of $\ell'$. Let $n\to\infty$ and then $r\to\infty$.
+\end{proof}
+
+Under $\nu$ the columns of $\mathbb Z^2$ form a stationary reversible Markov
+chain. Let $K$ be its self-adjoint transition operator. For finitely many
+$\alpha_y\ge0$, not all $0$, let $f=\sum_y\alpha_y(-1)^y(\sigma_{(0,y)}-\nu(\sigma_0))$ and
+\[
+R_f=\frac{|\langle f,Kf\rangle|}{\langle f,f\rangle}
+=\frac{\sum_{y,y'}\alpha_y\alpha_{y'}|c(1,y-y')|}{\sum_{y,y'}\alpha_y\alpha_{y'}|c(0,y-y')|}.
+\]
+
+\begin{lemma}\label{lem:R}
+$|c(2j,0)|\ge\langle f,f\rangle\bigl(\sum_y\alpha_y\bigr)^{-2}R_f^{2j}$ for all $j\ge1$.
+\end{lemma}
+
+\begin{proof}
+As $K^{2j}\ge0$, Cauchy--Schwarz and translation invariance give
+$|c(2j,y)|\le c(2j,0)$, so $\langle f,K^{2j}f\rangle\le(\sum_y\alpha_y)^2c(2j,0)$. By
+Jensen's inequality for the spectral measure of $f$,
+$\langle f,K^{2j}f\rangle\ge\langle f,f\rangle R_f^{2j}$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:odd}]
+Taking $\ell=2j\to\infty$, Proposition~\ref{prop:Q} and Lemma~\ref{lem:R} give
+$\liminf Q_n^{1/n}\ge R_f$ over odd $n$. The second certified input is a choice of
+$\alpha$ with
+\begin{equation}\label{eq:R}
+R_f\ge0.4639>0.4548>\gamma.
+\end{equation}
+Since $\eta_n=O(n^2\gamma^n)$ by Proposition~\ref{prop:eta}, $\eta_n<Q_n$ for all
+large odd $n$, and \eqref{eq:QE} gives the claim.
+\end{proof}
+
+\subsection{The two certified inequalities}\label{sec:cert}
+For \eqref{eq:contr} we use branch and bound on $[0,\frac12]^3$. On a subcube, $p$ is
+largest at the lower corner and each $p_i^{1-\beta}$ at the upper corner.
+
+For \eqref{eq:R}, order configurations on $\mathbb Z^2$ upwards on even and downwards on odd
+sites. The $\nu$-expectation of a local monotone function then lies between its
+expectations in a finite box with the two extremal boundary conditions, in which one
+sublattice is fully occupied outside the box. The functions $\sigma_0$,
+$\sigma_x\sigma_y$ ($x,y$ of equal parity) and $\sigma_x(1-\sigma_y)$ (opposite parity)
+are monotone. Transfer matrices on a $29\times36$ box give
+$\nu(\sigma_0)\in[0.226554,\,0.226587]$ and enclosures of the covariances $c(0,y)$ and
+$c(1,y)$. A cosine-shaped $\alpha$ on $14$ sites then gives $R_f\ge0.46394$.
+
+Both computations use ordinary double-precision arithmetic with an a priori error
+allowance of $10^{-9}$, not interval arithmetic. In the transfer matrices only
+nonnegative numbers are added and multiplied, so relative rounding errors stay below this
+allowance. The scripts are \texttt{odd\_large\_n\_tilt.py} and
+\texttt{odd\_large\_n\_cov.py} in the repository.
+
+The bounds are far from sharp. On cylinders of even circumference the second largest
+eigenvalue modulus, relative to the largest, is close to $0.4791$. Exact counts
+(Table~\ref{tab:QE}) show $\eta_n$ falling by a factor of about $0.37$ per unit of $n$,
+against about $0.5$ for $Q_n$. An explicit
+$n_0\le33$ would prove $E_2=\emptyset$, but the constants above are much too lossy for that.
+
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{rrrr}
+\toprule
+$n$ & $i(\widehat G)$ & $\eta_n$ & $Q_n$\\
+\midrule
+3 & 1650 & $7.64\cdot10^{-2}$ & $2.99\cdot10^{-1}$\\
+5 & 713521833 & $1.10\cdot10^{-2}$ & $8.65\cdot10^{-2}$\\
+7 & $2.208\cdot10^{17}$ & $1.54\cdot10^{-3}$ & $2.29\cdot10^{-2}$\\
+9 & $4.674\cdot10^{28}$ & $2.10\cdot10^{-4}$ & $5.87\cdot10^{-3}$\\
+\bottomrule
+\end{tabular}
+\caption{The two competing terms in \eqref{eq:QE}.}\label{tab:QE}
+\end{table}
+
+\subsection{A trace conjecture for all odd \texorpdfstring{$n$}{n}}
+For every odd $n$ at once, the natural
+statement is a mirror image of step (a) in the proof of Theorem~\ref{thm:even}. For a simplicial complex $\Delta$
 (a family of finite sets closed under subsets, containing $\emptyset$) let
 $M_\Delta$ be its disjointness matrix and $\rho$ its spectral radius.
 
@@ -502,7 +768,9 @@ a consequence of the $\exp(-c(\ln n)^2)$ CTM spectrum; 200 decimals
 ($n\approx18\,000$) is feasible on one workstation with wider GPU kernels.
 A rigorous enclosure beyond 18 decimals would need certified eigenvalue
 bounds for the lower bound and a new idea for the upper bound. On the
-arithmetic side, Conjecture~\ref{conj:D} would make Svoray's \S5 vacuous
+arithmetic side, Theorems~\ref{thm:even} and~\ref{thm:odd} leave only finitely many
+possible elements of $E_2$. An explicit and small $n_0$, or
+Conjecture~\ref{conj:D}, would make Svoray's \S5 vacuous
 for hard squares, but deciding algebraicity needs different input.
 
 \bibliographystyle{amsplain}
@@ -515,6 +783,10 @@ statistical mechanics}, J. Stat. Phys. \textbf{19} (1978), 461--478.
 \bibitem{Baxter99}
 R.~J. Baxter, \emph{Planar lattice gases with nearest-neighbour exclusion},
 Ann. Comb. \textbf{3} (1999), 191--203, arXiv:cond-mat/9811264.
+
+\bibitem{BS94}
+J. van den Berg and J.~E. Steif, \emph{Percolation and the hard-core lattice gas
+model}, Stochastic Process. Appl. \textbf{49} (1994), 179--197.
 
 \bibitem{CR14}
 Y.-B. Chan and A. Rechnitzer, \emph{Accurate lower bounds on
@@ -579,10 +851,18 @@ arXiv:1011.1983.
 Y. Svoray, \emph{The algebraicity problem for hard-core entropy constants
 on the discrete hypertori}, arXiv:2608.28332, 2026.
 
+\bibitem{Weitz06}
+D. Weitz, \emph{Counting independent sets up to the tree threshold}, Proc. 38th
+Annual ACM Symposium on Theory of Computing (STOC 2006), 140--149.
+
 \bibitem{ZS18}
 V. Zauner-Stauber, L. Vanderstraeten, M.~T. Fishman, F. Verstraete and
 J. Haegeman, \emph{Variational optimization algorithms for uniform matrix
 product states}, Phys. Rev. B \textbf{97} (2018), 045145.
+
+\bibitem{Zhao10}
+Y. Zhao, \emph{The number of independent sets in a regular graph}, Combin.
+Probab. Comput. \textbf{19} (2010), 315--320, arXiv:0909.3354.
 
 \end{thebibliography}
 \end{document}

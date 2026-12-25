@@ -589,6 +589,5 @@ value (to 10⁻¹³). At z = 1 the bracket is 0.2265699392 (n = 15) <
 fails at z = 3.79, 5 and 8, i.e. from about the critical point
 z_c ≈ 3.796 on; the pressures stay ordered at all 13 activities tested. No proof.
 
-**Realistic next target.** Prove the sign for all *sufficiently large* odd n,
-which would make E_2 finite. It needs the sign of the leading finite-size
-correction, not a uniform inequality.
+**Done since:** the sign for all *sufficiently large* odd n, which makes E_2
+finite. See [ODD_LARGE_N.md](ODD_LARGE_N.md).

@@ -36,7 +36,7 @@ bipartite, otherwise none. ∎
 
 (This is the counting behind Zhao's i(G)² ≤ i(G × K₂).)
 
-**Lemma 2.** Let H be a finite bipartite graph, σ, σ′ independent hard-core
+**Lemma 2 (van den Berg–Steif 1994, Thm 2.4).** Let H be a finite bipartite graph, σ, σ′ independent hard-core
 samples on H. Then P(u ↔ v in σ △ σ′) = 2·|Cov(σ_u, σ_v)|, and the covariance has
 sign (−1)^{dist(u,v)} (or is 0).
 
@@ -199,5 +199,9 @@ the exact occupation probability on B for n = 3 at z = 0.2, 0.5, 1 to 10⁻¹⁶
   hundreds. One would need a sharper bound on E (its true rate is about 0.37, not
   0.45) and an explicit lower bound on Q.
 * **Conjecture (D)** is untouched, but it is no longer needed for the finiteness of E_2.
-* **Literature.** Zhao's inequality and Weitz's tree are known. The combination was
-  not searched for in the literature.
+* **Literature** (checked 2026-12-24). Known ingredients: the counting in Lemma 1
+  (Zhao, CPC 19 (2010) 315–320); Lemma 2 and the FKG order (van den Berg–Steif,
+  SPA 49 (1994) 179–197, Thm 2.4 and eq. (3.1)); the self-avoiding-walk tree (Weitz,
+  STOC 2006, 140–149). A brief web search found no earlier use of the
+  combination or of the theorem. MathSciNet was not searched.
+* **Paper.** The proof is §4.1–4.2 of `paper/hard_squares.tex`.
