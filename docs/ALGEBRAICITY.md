@@ -36,7 +36,8 @@ establish:
    width-n periodic transfer matrix. Together with (1) this would give
    E_2 = ∅. Then all of Svoray's §5 is vacuous for hard squares, and his
    Thm 4.15 applies at every n. §5 below reduces this conjecture to one
-   clean inequality, (G). (G) is unproved but holds in every test.
+   clean inequality, (G). (G) is unproved but holds in every test, including
+   a directed counterexample search (§5d).
 
 The paper's two transcendence criteria (Cor 4.16) do not hold for κ, at
 least numerically, so this route cannot prove transcendence. See the last
@@ -496,3 +497,93 @@ reformulation most likely to admit a proof is the resolvent form,
 ((z − M(s))⁻¹)_{σσ} = 1/(z − s²G_b(z)), together with the word expansion
 above. It needs a positivity statement about how a one-step continued
 fraction acts on spectral measures of the special vectors b.
+
+### 5d. Weighted form of (D), a directed search, and a density criterion
+
+Date: 2026-12-24. Scripts:
+[`scripts/weighted_trace_search.py`](../scripts/weighted_trace_search.py) and
+[`scripts/cylinder_density.py`](../scripts/cylinder_density.py). Output:
+[`runs/weighted_trace_search.txt`](../runs/weighted_trace_search.txt) and
+[`runs/cylinder_density.txt`](../runs/cylinder_density.txt).
+
+For w: Δ → [0, ∞) let M_w = W^{1/2} M_Δ W^{1/2}, W = diag(w). Call w
+*decreasing* if I ⊆ J implies w(I) ≥ w(J).
+
+> **(D_w)** For every complex Δ, every decreasing w and every odd n:
+> tr M_wⁿ ≤ ρ(M_w)ⁿ.
+
+**Proposition (proved).** For each odd n ≥ 3, (D) for all complexes implies
+(D_w) for all complexes and decreasing weights. The converse is w = 1, so the
+two are equivalent.
+
+*Proof.* Both sides are continuous in w and homogeneous of degree n, so we may
+take w integer-valued and not identically 0.
+1. *Layers.* Let T = w(∅) = max w and Δ_t = {I : w(I) ≥ t} for 1 ≤ t ≤ T.
+   Each Δ_t is a nonempty subcomplex, and w(I) = #{t : I ∈ Δ_t}.
+2. *Junk vertices.* For m ≥ 1 take new vertices u_{t,i} (1 ≤ i ≤ m) and let
+   Δ^(m) = Δ ∪ {I ∪ {u_{t,i}} : I ∈ Δ_t}. This is a complex. Faces I ∪ {u}
+   and J ∪ {u′} are disjoint iff I ∩ J = ∅ and u ≠ u′.
+3. *Spectrum.* Let A be the disjointness matrix of Δ^(m). It commutes with
+   permuting the i within each layer t.
+   * Vectors supported on the new faces of layer t with sum zero over i: A acts
+     as −M_{Δ_t}, with m − 1 copies of it.
+   * The symmetric part has a dimension independent of m. There A is
+     m·C + O(√m), where C has the nonzero spectrum of M_w: with
+     R[(I,t), J] = δ_{IJ} for I ∈ Δ_t we have C = R M_Δ Rᵀ and RᵀR = W.
+     The O(√m) is the coupling to the old faces, and the same-u correction
+     is O(1).
+4. *Limit.* Hence ρ(A)/m → ρ(M_w), and
+   tr Aⁿ/mⁿ = tr M_wⁿ + O(m^{−1/2}) + O(m^{1−n}) → tr M_wⁿ.
+   Apply (D) to Δ^(m) and let m → ∞. ∎
+
+Consequences:
+
+* (D) at activity 1 implies (D) at every activity z ∈ [0, 1], with
+  w(I) = z^{|I|}.
+* The path M(s) of §5b is the case w(σ) = s², w = 1 elsewhere. That w is
+  decreasing because σ is maximal. So (D) already implies d(s) ≥ 0 along the
+  whole path.
+* The k×k rows-and-columns families of §5, which violate the inequality, are
+  not limits of decreasing weights: the weight on a row can never exceed the
+  weight on its subsets.
+
+**Directed search.** The weights form a continuous family, so we can look for
+a counterexample by gradient ascent instead of random sampling. The objective is
+G = Σ_{i≥1} r_iⁿ / Σ_{i≥1} |r_i|ⁿ with r_i = μ_i/ρ. It lies in [−1, 1], and
+G > 0 would disprove (D).
+
+| family | search | largest G found |
+|---|---|---|
+| simplices on 3–6 vertices | 20 ascents each, n = 3, 5, 7, 11 | −0.757 (n = 3, 6 vertices) |
+| 3×3 and 4×4 rows + columns (closed), Fano plane (closed) | same | −0.846 (n = 3, 4×4) |
+| random complexes, 5–9 vertices, ≤ 110 faces | 12 000 ascents, n = 3, 5, 9 | −0.752 (n = 3) |
+| k-skeleta of the simplex, w = 1, N = 4, 8, …, 100, every k | exact S_N blocks, n = 3…9 | −0.0044 (n = 3, N = 100) |
+
+No violation. The small |G| in the last row is not a near miss. It comes from
+the full simplex, where M is a tensor power and (D) is proved: the excess
+tr Mⁿ/ρⁿ − 1 = (1 − φ^{−2n})^N − 1 tends to −1, while the sum of |r_i|ⁿ grows.
+On a simplex the best weight found was always w = 1. That does not carry over
+to other complexes, where the optimum can beat that of the largest facet.
+This is numerical evidence only (float64, local ascent).
+
+**A density criterion for λ₀(n)^{1/n} ≤ κ, n odd.** At activity z let
+p_n(z) = (1/n) log λ₀(n, z) on the cylinder C_n × Z, and p(z) = log κ(z) in the
+plane, with densities ρ_n = z p_n′ and ρ = z p′. Both pressures are convex in
+log z and vanish as z → 0, so p_n(1) = ∫₀¹ ρ_n dz/z and p(1) = ∫₀¹ ρ dz/z.
+Therefore:
+
+> If ρ_n(z) ≤ ρ(z) for almost every z ∈ (0, 1], then λ₀(n) ≤ κⁿ.
+
+This would replace (G) for paths, i.e. step 2 of the Proposition in §5. The
+other half, a₂(n) < λ₀(n)ⁿ, still needs (G) for C_n.
+
+Numerically, for 3 ≤ n ≤ 16 and ten activities from 0.05 to 3.5, ρ_n increases
+along odd n, decreases along even n, and every odd value is at most every even
+value (to 10⁻¹³). At z = 1 the bracket is 0.2265699392 (n = 15) <
+ρ = 0.2265708155 (Baxter) < 0.2265712223 (n = 16). The even-n monotonicity
+fails at z = 3.79, 5 and 8, i.e. from about the critical point
+z_c ≈ 3.796 on; the pressures stay ordered at all 13 activities tested. No proof.
+
+**Realistic next target.** Prove the sign for all *sufficiently large* odd n,
+which would make E_2 finite. It needs the sign of the leading finite-size
+correction, not a uniform inequality.

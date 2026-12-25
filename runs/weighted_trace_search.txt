@@ -1,0 +1,45 @@
+== 1. junk-vertex reduction: sum_{i>=1} r_i^n at n = 3, 5, 7 ==
+  M_w (limit)     |F|=    7 -0.083290 -0.009030 -0.001013
+  complex m=5     |F|=   92 -0.089568 -0.009729 -0.001116
+  complex m=20    |F|=  347 -0.084377 -0.009178 -0.001035
+  complex m=80    |F|= 1367 -0.083527 -0.009065 -0.001018
+  complex m=200   |F|= 3407 -0.083382 -0.009044 -0.001015
+== 2. gradient ascent over decreasing weights, max G (> 0 violates) ==
+  fano      |F|=  36 n= 3 runs=20 G=-0.894225 excess=-1.74e-01
+  fano      |F|=  36 n= 5 runs=20 G=-0.983870 excess=-2.42e-02
+  fano      |F|=  36 n= 7 runs=20 G=-0.997553 excess=-3.37e-03
+  fano      |F|=  36 n=11 runs=20 G=-0.999937 excess=-6.39e-05
+  grid3     |F|=  34 n= 3 runs=20 G=-0.894531 excess=-1.58e-01
+  grid3     |F|=  34 n= 5 runs=20 G=-0.983870 excess=-2.42e-02
+  grid3     |F|=  34 n= 7 runs=20 G=-0.996302 excess=-5.90e-04
+  grid3     |F|=  34 n=11 runs=20 G=-0.999781 excess=-3.82e-06
+  grid4     |F|= 105 n= 3 runs=20 G=-0.846081 excess=-2.05e-01
+  grid4     |F|= 105 n= 5 runs=20 G=-0.972733 excess=-2.13e-03
+  grid4     |F|= 105 n= 7 runs=20 G=-0.990798 excess=-8.96e-05
+  grid4     |F|= 105 n=11 runs=20 G=-0.998835 excess=-1.57e-07
+  simplex3  |F|=   8 n= 3 runs=20 G=-0.894531 excess=-1.58e-01  w=1: -0.894531
+  simplex3  |F|=   8 n= 5 runs=20 G=-0.983870 excess=-2.42e-02  w=1: -0.983870
+  simplex3  |F|=   8 n= 7 runs=20 G=-0.997630 excess=-3.55e-03  w=1: -0.997630
+  simplex3  |F|=   8 n=11 runs=20 G=-0.999950 excess=-7.57e-05  w=1: -0.999950
+  simplex4  |F|=  16 n= 3 runs=20 G=-0.846080 excess=-2.05e-01  w=1: -0.846080
+  simplex4  |F|=  16 n= 5 runs=20 G=-0.975903 excess=-3.21e-02  w=1: -0.975903
+  simplex4  |F|=  16 n= 7 runs=20 G=-0.996448 excess=-4.74e-03  w=1: -0.996448
+  simplex4  |F|=  16 n=11 runs=20 G=-0.999924 excess=-1.01e-04  w=1: -0.999924
+  simplex5  |F|=  32 n= 3 runs=20 G=-0.800277 excess=-2.49e-01  w=1: -0.800277
+  simplex5  |F|=  32 n= 5 runs=20 G=-0.968001 excess=-4.00e-02  w=1: -0.968001
+  simplex5  |F|=  32 n= 7 runs=20 G=-0.995266 excess=-5.92e-03  w=1: -0.995266
+  simplex5  |F|=  32 n=11 runs=20 G=-0.999899 excess=-1.26e-04  w=1: -0.999899
+  simplex6  |F|=  64 n= 3 runs=20 G=-0.756976 excess=-2.91e-01  w=1: -0.756976
+  simplex6  |F|=  64 n= 5 runs=20 G=-0.960163 excess=-4.78e-02  w=1: -0.960163
+  simplex6  |F|=  64 n= 7 runs=20 G=-0.994086 excess=-7.10e-03  w=1: -0.994086
+  simplex6  |F|=  64 n=11 runs=20 G=-0.999874 excess=-1.51e-04  w=1: -0.999874
+== 3. random complexes (5-9 vertices, <= 110 faces) ==
+  ascent runs 12000
+  n=3: max G=-0.75176 (excess -3.05e-01, |F|=96)
+  n=5: max G=-0.96061 (excess -4.73e-02, |F|=92)
+  n=9: max G=-0.99906 (excess -1.70e-03, |F|=104)
+== 4. k-skeleta of the simplex on N <= 100 vertices (N = 4, 8, ...), all k ==
+  n=3: max excess -9.897e-05, max G -0.00442
+  n=5: max excess -9.895e-09, max G -0.44731
+  n=7: max excess -9.893e-13, max G -0.88920
+  n=9: max excess -9.891e-17, max G -0.98301

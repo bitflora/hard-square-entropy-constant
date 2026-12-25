@@ -1,0 +1,30 @@
+== density rho_n(z), 3 <= n <= 16 (comparisons to 1e-13) ==
+     z  odd incr  even decr  odd<even  largest odd n     largest even n
+  0.05  True      True       True      0.040407502185    0.040407502185
+   0.2  True      True       True      0.107654878322    0.107654878322
+   0.5  True      True       True      0.171847042113    0.171847043985
+  0.75  True      True       True      0.203311332097    0.203311426891
+     1  True      True       True      0.226569939150    0.226571222329
+   1.5  True      True       True      0.260973913760    0.261012833491
+     2  True      True       True      0.287080214346    0.287439500692
+   2.5  True      True       True      0.308663553595    0.310413597470
+     3  True      True       True      0.327097815782    0.332628833180
+   3.5  True      True       True      0.342862966086    0.355048461519
+  3.79  True      False      True      0.350880227110    0.367482584279
+     5  True      False      True      0.376744305218    0.405254548331
+     8  True      False      True      0.409655409539    0.442005827835
+== pressure p_n(z), 3 <= n <= 16 (comparisons to 1e-13) ==
+     z  odd incr  even decr  odd<even  largest odd n     largest even n
+  0.05  True      True       True      0.044786094426    0.044786094426
+   0.2  True      True       True      0.142492415002    0.142492415002
+   0.5  True      True       True      0.269674806934    0.269674807118
+  0.75  True      True       True      0.345679858067    0.345679868044
+     1  True      True       True      0.407495001749    0.407495144441
+   1.5  True      True       True      0.506260334131    0.506265049101
+     2  True      True       True      0.585050898049    0.585097659555
+   2.5  True      True       True      0.651496222520    0.651741348086
+     3  True      True       True      0.709444561601    0.710297329195
+   3.5  True      True       True      0.761083415174    0.763258943827
+  3.79  True      True       True      0.788696480631    0.792015930096
+     5  True      True       True      0.889590337241    0.899384689716
+     8  True      True       True      1.074953626509    1.099439684881
