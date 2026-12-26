@@ -21,8 +21,9 @@
 19        63.887   -2.631073e-06   -
 
 == 2. distance of kappa^m to the nearest integer ==
-all m <= 939 resolved (precision error <= 1e-3).
+kappa^m is not an integer for 1 <= m <= 948 (enclosures; m = 949 is unresolved).
 min over m of dist(kappa^m, Z) = 2.752e-05 at m = 289
+=> if E_2 is nonempty, deg kappa >= 949, because kappa^(deg kappa) is then an integer.
 => kappa^(n^2) is not an integer for n <= 30, so E_2 has no element <= 30.
 
 == 3. congruence checks and tameness data ==

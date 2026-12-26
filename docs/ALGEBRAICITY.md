@@ -29,7 +29,8 @@ establish:
    H_10 = 10^14.6 and H_40 = 10^2.5 (table below). Svoray proves only that κ
    is not a quadratic unit; this table excludes all quadratic irrationals of
    height < 10^56.
-4. **Combined with Svoray §5:** if E_2 ≠ ∅, then deg κ ≥ 20. If E_2 contains
+4. **Combined with Svoray §5:** if E_2 ≠ ∅, then deg κ ≥ 949 (numerical), and
+   deg κ divides n² for every n ∈ E_2. If E_2 contains
    a prime power p^k with p ≤ 31, then deg κ = p^{2k} ≥ 7⁴ = 2401.
 5. **Conjecture, strongly supported:** for odd n ≥ 3,
    a_2(n) < λ₀(n)^n < κ^{n²}, where λ₀(n) is the top eigenvalue of the
@@ -195,8 +196,9 @@ while the 18 rigorous decimals of κ (Chan–Rechnitzer bounds) fix κ^{n²} to
 relative error < 10⁻¹⁵. So **a_2(n) ≠ κ^{n²} for n ≤ 19 is rigorous.**
 With the OEIS values the same argument reaches n = 32.
 
-**Integer powers.** Using our 175 digits, κ^m is at least 2.75·10⁻⁵ from the
-nearest integer for every m ≤ 939. Any n ∈ E_2 would need κ^{n²} = a_2(n) ∈ Z,
+**Integer powers.** Using our 175 digits, trusted to 10⁻¹⁷², κ^m is at least
+2.75·10⁻⁵ from the nearest integer for every m ≤ 948. Each m is decided by its own
+enclosure of κ^m; m = 949 is the first that the digits do not resolve. Any n ∈ E_2 would need κ^{n²} = a_2(n) ∈ Z,
 so E_2 ∩ [1, 30] = ∅ numerically (superseded by the rigorous n ≤ 32). The minimum falls at m = 289 = 17². That
 is a coincidence: κ^{289} ≈ 10^{51} and is not close to a_2(17).
 
@@ -257,11 +259,20 @@ D·log₁₀ H_D peaks at about 146 near D = 10. The exclusion is roughly
 "D·log₁₀ H ≲ 145 – 100". Chan–Rechnitzer's ISC search at 88 digits found
 nothing. This is the same test, about twice as strong.
 
-**Combined with E_2.** If n ∈ E_2, then κ is a root of x^{n²} − a_2(n), so
-every conjugate of κ has modulus κ. Its monic minimal polynomial of degree D
-then has coefficients ≤ max_j binom(D, j) κ^j < (1 + κ)^D. The script
+**Combined with E_2.** Suppose n ∈ E_2 and let D = deg κ. Then κ is a root of
+x^{n²} − a_2(n), so κ is an algebraic integer and every conjugate has modulus κ.
+
+* *Integrality.* The norm of κ is an integer and equals ±κ^D. So **κ^D ∈ Z**.
+* *Divisibility.* Let g = gcd(D, n²). By Bézout κ^g is rational, so D ≤ g.
+  Hence **D divides n²**, for every n ∈ E_2. In particular D is odd (§1).
+* *Bound.* By §2, κ^m ∉ Z for 1 ≤ m ≤ 948. So **E_2 ≠ ∅ ⇒ deg κ ≥ 949**
+  (numerical: it assumes that κ is correct to 10⁻¹⁷²).
+
+The first two points are proved and use no digits. The norm argument was suggested by
+JfowlerSIAI in PR #2. The LLL table alone gives only deg κ ≥ 20: the monic
+minimal polynomial has coefficients ≤ max_j binom(D, j) κ^j < (1 + κ)^D. The script
 computes this cap exactly (10^{6.8} at D = 19, 10^{7.2} at D = 20). For
-D ≤ 19 the cap is below H_D, so **E_2 ≠ ∅ ⇒ deg κ ≥ 20** (numerical).
+D ≤ 19 the cap is below H_D.
 
 **Combined with tameness.** ν_p(a_2(p) − 1) = 1 for every prime p ≤ 31
 (exact). So these primes are tame, and Cor 5.8 gives

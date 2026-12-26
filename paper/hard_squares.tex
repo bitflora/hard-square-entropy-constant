@@ -35,10 +35,10 @@ count the independent sets of the torus $(\mathbb Z/n)^d$. The bound
 $a_d(n)\ge\kappa_d^{n^d}$ for even $n$ is essentially due to Friedland and
 Peled; we show that it is strict, which removes the even integers, and the
 prime $2$, from Svoray's exceptional set. With the known exact values of
-$a_2(n)$ for $n\le 32$ and lattice reduction on our digits, we show
+$a_2(n)$ for $n\le 32$ and our digits, we show
 that the exceptional set contains no $n\le32$, that a nonempty exceptional set
-forces $\deg\kappa\ge 20$, and that $\kappa$ is not algebraic of low
-degree and height. For all sufficiently large odd $n$ we prove
+forces $\deg\kappa\ge 949$, and, by lattice reduction, that $\kappa$ is not
+algebraic of low degree and height. For all sufficiently large odd $n$ we prove
 $a_2(n)<\kappa^{n^2}$, with computer assistance, so the exceptional set is finite. The proof compares the odd torus with
 its bipartite double cover, using Weitz's self-avoiding-walk tree and FKG. We
 reduce the statement for every odd $n$ to a trace
@@ -356,16 +356,27 @@ $\log_{10}H_D$ & 85.2 & 56.8 & 42.2 & 33.3 & 27.7 & 14.6 & 9.6 & 6.9 & 4.0 & 2.5
 height below $H_D$ (numerical).}\label{tab:lll}
 \end{table}
 
-\begin{corollary}[numerical]
-If $E_2\ne\emptyset$ then $\deg\kappa\ge20$. If $E_2$ contains a prime
+\begin{proposition}\label{prop:deg}
+If $n\in E_2$, then $\kappa$ is algebraic, $D=\deg\kappa$ divides $n^2$, and
+$\kappa^D$ is an integer.
+\end{proposition}
+
+\begin{proof}
+$\kappa$ is a root of $x^{n^2}-a_2(n)$, so it is an algebraic integer and all its
+conjugates have modulus $\kappa$. Its norm is an integer and equals $\pm\kappa^D$. Let
+$g=\gcd(D,n^2)$. As $\kappa^D$ and $\kappa^{n^2}$ are rational, so is $\kappa^g$. Hence
+$D\le g$, that is, $D\mid n^2$.
+\end{proof}
+
+\begin{corollary}[numerical]\label{cor:deg}
+If $E_2\ne\emptyset$ then $\deg\kappa\ge949$. If $E_2$ contains a prime
 power $p^k$ with $p\le31$, then $\deg\kappa=p^{2k}\ge 7^4=2401$.
 \end{corollary}
 
 \begin{proof}
-If $n\in E_2$, $\kappa$ is a root of $x^{n^2}-a_2(n)$, so all its
-conjugates have modulus $\kappa$ and its monic minimal polynomial of degree
-$D$ has coefficients at most $\binom{D}{j}\kappa^j$. For $D\le19$ this
-cap is below $H_D$. For the second claim, $p$ is tame, so
+With $\kappa$ known to within $10^{-172}$, enclosures of the powers $\kappa^m$ show that
+none is an integer for $1\le m\le948$, so the first claim follows from
+Proposition~\ref{prop:deg}. For the second claim, $p$ is tame, so
 $D=p^{2k}$ by \cite[\S5]{Svoray26}; $p$ is odd by
 Corollary~\ref{cor:even} and $p^k\ge33$ by Proposition~\ref{prop:small}, the
 smallest option being $49$.

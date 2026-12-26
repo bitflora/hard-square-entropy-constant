@@ -3,7 +3,8 @@
 1. Torus counts vs kappa^{n^2}: eps_n = a_2(n)/kappa^{n^2} - 1 (sign and size),
    so n in E_2 = {n : a_2(n) = kappa^{n^2}} can be excluded n by n.
 2. Integer powers: distance of kappa^m to the nearest integer, for every m the
-   precision resolves. n in E_2 forces kappa^{n^2} to be an integer.
+   precision resolves. n in E_2 forces kappa^{n^2} to be an integer, and also
+   kappa^D for D = deg kappa (docs/ALGEBRAICITY.md section 3).
 3. Congruence sanity checks on the counts (Svoray Thm 3.4, Prop 3.25) and the
    p-adic tameness data nu_p(a_2(p) - 1) used in his Section 5.
 4. LLL exclusion: for each degree D, a lower bound H_D such that kappa is not a
@@ -67,23 +68,24 @@ def main():
         print(f"{n:2d}  {math.log10(a):12.3f}   {e: .6e}   {'+' if eps > 0 else '-'}{'' if sure else ' (unresolved)'}")
 
     print("\n== 2. distance of kappa^m to the nearest integer ==")
+    # Fixed-point enclosure [lo, hi] / S of kappa^m, rounded outwards.
+    S, T, e = 10 ** 400, 10 ** f, 10 ** (f - DIGITS_TRUST)
+    lo = hi = S
     worst = None
     mlimit = 0
-    for m in range(1, 2000):
-        err = m * kmax ** (m - 1) * delta  # |kappa^m - kappa~^m| bound
-        if err > Fraction(1, 1000):
+    while True:
+        lo = lo * (K - e) // T
+        hi = -(-hi * (K + e) // T)
+        if hi // S * S >= lo:  # the enclosure contains an integer
             break
-        mlimit = m
-        num = K ** m
-        den = 10 ** (f * m)
-        q, r = divmod(num, den)
-        dist = min(r, den - r)
-        d = Fraction(dist, den)
+        mlimit += 1
+        d = min(lo % S, S - hi % S)
         if worst is None or d < worst[1]:
-            worst = (m, d)
+            worst = (mlimit, d)
     m, d = worst
-    print(f"all m <= {mlimit} resolved (precision error <= 1e-3).")
-    print(f"min over m of dist(kappa^m, Z) = {float(d):.3e} at m = {m}")
+    print(f"kappa^m is not an integer for 1 <= m <= {mlimit} (enclosures; m = {mlimit + 1} is unresolved).")
+    print(f"min over m of dist(kappa^m, Z) = {float(Fraction(d, S)):.3e} at m = {m}")
+    print(f"=> if E_2 is nonempty, deg kappa >= {mlimit + 1}, because kappa^(deg kappa) is then an integer.")
     sq = [n for n in range(1, 200) if n * n <= mlimit]
     print(f"=> kappa^(n^2) is not an integer for n <= {sq[-1]}, so E_2 has no element <= {sq[-1]}.")
 

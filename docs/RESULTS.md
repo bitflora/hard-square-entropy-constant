@@ -403,7 +403,7 @@ for 13–14 limbs.
   175 digits rules out κ algebraic of degree D with naive height < H_D, for
   example H_2 = 10^56.8, H_10 = 10^14.6, H_40 = 10^2.5. Combined with Svoray
   (arXiv:2608.28332) and exact torus counts: his exceptional set E_2 has no even
-  elements (proof) and no element ≤ 30. If it is non-empty, deg κ ≥ 20.
+  elements (proof) and no element ≤ 30. If it is non-empty, deg κ ≥ 949.
   Combinations with π, log 2, Γ(1/4), … were not tried.
 * **Done since:** 175 digits (§3b); VUMPS cross-check to n = 1674 (§3c);
   rotated-lattice CTMRG to n = 10 000, all 175 decimals from a second
