@@ -5,6 +5,8 @@ For a family F of subsets of V (bitmasks), M_F[I,J] = [I & J == 0]. Statement
     tr M_F^n <= rho(M_F)^n   for every odd n,
 i.e. sum_{i>=1} (mu_i / rho)^n <= 0. For F = Ind(H) this is
 i(C_n x H) <= mu(H)^n, which implies the odd-n conjecture a_2(n) < kappa^{n^2}.
+(D) is false in general (odd_trace_counterexamples.py). The tests below are too
+small to show that.
 
 Sections:
   1. graphs H (paths, cycles, grids, random graphs): F = Ind(H)

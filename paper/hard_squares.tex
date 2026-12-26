@@ -39,8 +39,8 @@ $a_2(n)$ for $n\le 32$ and lattice reduction on our digits, we show
 that the exceptional set contains no $n\le32$, that a nonempty exceptional set
 forces $\deg\kappa\ge 20$, and that $\kappa$ is not algebraic of low
 degree and height. For odd $n$ we reduce the remaining case to a trace
-inequality for disjointness matrices of simplicial complexes, which we
-conjecture and test.
+inequality for the transfer matrices of paths and cycles, which we conjecture
+and test. The same inequality is false for general graphs.
 \end{abstract}
 
 \maketitle
@@ -81,8 +81,9 @@ independent check of the truncation error. Decimals 88--175 are new.
 $E_d=\{n:a_d(n)=\kappa_d^{n^d}\}$ of \cite{Svoray26}. For $d=2$ we add
 exclusions for $n\le32$ and a conditional degree bound
 (\S\ref{sec:arith}).
-\item A reduction of $E_2=\emptyset$ to a trace inequality on simplicial
-complexes (\S\ref{sec:odd}).
+\item A reduction of $E_2=\emptyset$ to a trace inequality for paths and
+cycles, and a proof that this inequality fails for general graphs
+(\S\ref{sec:odd}).
 \end{enumerate}
 
 The digits are high-confidence numerical values, not a rigorous
@@ -373,24 +374,22 @@ route cannot settle algebraicity; it can at most show $E_2=\emptyset$.
 
 Proposition~\ref{prop:small} suggests $a_2(n)<\kappa^{n^2}$ for all odd
 $n\ge3$, which with Theorem~\ref{thm:even} would give $E_2=\emptyset$. The natural
-statement is a mirror image of step (a). For a simplicial complex $\Delta$
-(a family of finite sets closed under subsets, containing $\emptyset$) let
-$M_\Delta$ be its disjointness matrix and $\rho$ its spectral radius.
+statement is a mirror image of step (a), for the graphs that the argument uses.
 
 \begin{conjecture}\label{conj:D}
-For every simplicial complex $\Delta$ and every odd $n$,
-$\tr M_\Delta^{\,n}\le\rho(M_\Delta)^n$.
+For every odd $n\ge3$, $\tr S_{P_N}^{\,n}\le\mu(P_N)^n$ for all $N\ge1$, and
+$\tr S_{C_n}^{\,n}<\mu(C_n)^n$.
 \end{conjecture}
 
-For $\Delta=\Ind(H)$ and $n\ge3$ this says $i(C_n\square H)\le\mu(H)^n$. For
-$H=K_1$ it is $\varphi^n+\psi^n<\varphi^n$, where
+Since $\tr S_H^{\,n}=i(C_n\square H)$, both parts compare $\mu(H)^n$ with a count of
+independent sets. For $H=P_1$ the inequality is $\varphi^n+\psi^n<\varphi^n$, where
 $\varphi,\psi=(1\pm\sqrt5)/2$, and for $H=C_3$, $n=3$ it is the example
 $34<36.03\ldots$ of \cite[Rem.~2.16]{Svoray26}. We have not found the
 conjecture in the literature.
 
 \begin{proposition}
-If Conjecture~\ref{conj:D} holds for $\Ind(P_N)$ $(N\ge1)$ and, strictly,
-for $\Ind(C_n)$, then $a_2(n)<\kappa^{n^2}$ for that odd $n$.
+If Conjecture~\ref{conj:D} holds for an odd $n\ge3$, then $a_2(n)<\kappa^{n^2}$
+for that $n$.
 \end{proposition}
 
 \begin{proof}
@@ -398,12 +397,48 @@ $\lambda_0(n)=\rho(T_n)=\lim_N(\tr S_{P_N}^{\,n})^{1/N}\le\lim_N\mu(P_N)^{n/N}=\
 and $a_2(n)=\tr T_n^{\,n}<\lambda_0(n)^n$.
 \end{proof}
 
-The conjecture is tested for $n\le41$ on paths, cycles and grids, 3000
-random graphs and 1000 random complexes (many not flag), with no
-violation. Closure under subsets is essential: for families of sets that
-are not complexes it fails already at $n=3$. Termwise pairing of positive
-and negative eigenvalues fails, so any proof must use cancellation across
-the spectrum. Two partial results point to an induction on faces.
+The conjecture is tested numerically for odd $n\le41$ on paths and cycles with
+up to 14 vertices. In exact arithmetic, $a_2(n)<\lambda_0(n)^n$ and
+$\lambda_0(n)<\kappa^n$ hold for all odd $3\le n\le19$. The inequality
+$\tr S_H^{\,n}\le\mu(H)^n$ also held for 3000 random graphs $H$ with up to 9
+vertices, but it is not a general fact.
+
+\begin{proposition}\label{prop:grid}
+Let $H=K_k\times K_k$ be the graph on the cells of a $k\times k$ grid in which two
+cells are adjacent when they differ in both row and column. For every odd
+$n\ge3$, $\tr S_H^{\,n}/\mu(H)^n\to1+7^{-n}$ as $k\to\infty$. In particular
+$\tr S_H^{\,n}>\mu(H)^n$ for all large $k$.
+\end{proposition}
+
+\begin{proof}
+The independent sets of $H$ are the subsets of single rows and columns. Put
+$q=2^k$ and index by the $2kq$ pairs (line, subset of that line), which repeats
+$\emptyset$ and the single cells, fewer than $(k+1)^2$ repetitions. Let $M_0$ have
+entry $1$ between two row sets and between two column sets, and $\tfrac34$ between
+a row set and a column set. It has rank $2$ and eigenvalues $\tfrac74kq$ and
+$\tfrac14kq$. The disjointness matrix differs from $M_0$ by a matrix of norm
+$O(\sqrt k\,q)$. Within one line the difference is a $q\times q$ block with entries
+$0,-1$. Between $A$ in row $i$ and $B$ in column $j$ it is
+$\tfrac14-[c\in A][c\in B]=-\tfrac14(\alpha+\beta+\alpha\beta)$, where $c$ is the
+common cell and $\alpha,\beta=\pm1$ indicate $c\in A$, $c\in B$. These signs are, for
+different $c$, orthogonal functions on the subsets of a line, so the three terms
+have norm at most $\sqrt k\,q$, $\sqrt k\,q$ and $q$. Deleting the repetitions changes
+the norm by $O(k^{3/2}q^{1/2})$. By Weyl's inequality the two largest eigenvalues
+of $S_H$ are $\tfrac74kq+O(\sqrt k\,q)$ and $\tfrac14kq+O(\sqrt k\,q)$, and the others
+are $O(\sqrt k\,q)$ in modulus. As $\tr S_H^2\le(2kq)^2$, the $n$-th powers of the others
+sum to $O\bigl((\sqrt k\,q)^{n-2}(kq)^2\bigr)=o\bigl((kq)^n\bigr)$ for $n\ge3$.
+\end{proof}
+
+Exact integer arithmetic certifies $\tr S_H^{\,n}>\mu(H)^n$ for $k=9$ (9118
+independent sets) at $n=15$ and for $k=12$ at $n=7$. So a proof of
+Conjecture~\ref{conj:D} has to use something specific to paths and cycles.
+Termwise pairing of positive and negative eigenvalues already fails for $P_6$ and
+$C_6$, so it must also use cancellation across the spectrum.
+
+Two partial results concern an induction on faces. For a simplicial complex
+$\Delta$ (a family of finite sets closed under subsets, containing $\emptyset$) let
+$M_\Delta$ be its disjointness matrix and $\rho$ its spectral radius, so that
+$M_{\Ind(H)}=S_H$.
 
 \begin{lemma}
 Let $\sigma\notin\Delta$ with $\Delta\cup\{\sigma\}$ a complex, and let
@@ -421,16 +456,18 @@ on $\sigma$; and $d\rho/ds=2\rho x_\sigma^2/s$ by first-order
 perturbation theory.
 \end{proof}
 
-Since $\delta=0$ for $\Delta=\{\emptyset\}$, Conjecture~\ref{conj:D}
-follows from the local inequality $(M(s)^n)_{\sigma\sigma}\le
-\rho(s)^n x_\sigma(s)^2$ at every addable face, which held in 1200 tests.
-It fails at $\sigma=\emptyset$ (which is never added), so a proof must use
-that $\sigma$ is addable. When the new face is a cone point joined to all
+Since $\delta=0$ for $\Delta=\{\emptyset\}$, the inequality
+$\tr M_\Delta^{\,n}\le\rho(M_\Delta)^n$ follows if the local inequality
+$(M(s)^n)_{\sigma\sigma}\le\rho(s)^n x_\sigma(s)^2$ holds at each step of some
+order of adding the faces of $\Delta$. It does not hold for every addable face:
+for $\Delta=\Ind(C_{14})$ and $\sigma$ a new isolated vertex it fails at $s=1$,
+$n=13$. When the new face is a cone point joined to all
 of $\Delta$ with uniform weight $c>0$, the spectrum scales by
 $\lambda_\pm=(1\pm\sqrt{1+4c})/2$, so $\tr M'^n=(\lambda_+^n+\lambda_-^n)\tr M^n$ and $\rho'=\lambda_+\rho$.
 Hence $\delta(M')=\lambda_+^n\delta(M)+|\lambda_-|^n\tr M^n$, which is
-$\ge0$ for either sign of $\tr M^n$ when $\delta(M)\ge0$; so the conjecture is preserved under cones. The general step
-remains open.
+$\ge0$ for either sign of $\tr M^n$ when $\delta(M)\ge0$; so the inequality is
+preserved under cones. For $\Ind(P_N)$ and $\Ind(C_n)$ the general step remains
+open.
 
 \section{Outlook}
 Each further 25 decimals costs about $10\times$ time and $5\times$ memory,

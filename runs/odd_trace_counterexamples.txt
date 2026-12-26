@@ -1,0 +1,30 @@
+== 1. (D) and (G) fail: Ind(K_k x K_k) ==
+  k= 7 |F|= 1730  odd n<=41 with tr M^n > rho^n: []
+  k= 8 |F|= 4017  odd n<=41 with tr M^n > rho^n: [35, 37, 39, 41], excess 4.64e-35 at n=35
+  k= 9 |F|= 9118  odd n<=17 with tr M^n > rho^n: [15, 17], excess 3.02e-16 at n=15
+  k=10 |F|=20361  odd n<=13 with tr M^n > rho^n: [11, 13], excess 1.05e-11 at n=11
+  k=12 |F|=98137  odd n<=9 with tr M^n > rho^n: [7, 9], excess 3.14e-08 at n=7
+== 2. (L') at s=1, new isolated vertex v: odd n<=31 with (M^n)_vv > rho^n x_v^2 ==
+  Ind(C12)+v |F|= 323  [15, 17, 19, 21, 23, 25, 27, 29, 31]
+  Ind(C13)+v |F|= 522  [17, 19, 21, 23, 25, 27, 29, 31]
+  Ind(C14)+v |F|= 844  [13, 15, 17, 19, 21, 23, 25, 27, 29, 31]
+  Ind(P12)+v |F|= 378  []
+== 3. odd n<=25 at which a new isolated vertex lowers the defect rho^n - tr M^n ==
+  Ind(C8): [21, 23, 25]
+  Ind(C10): [15, 17, 19, 21, 23, 25]
+  Ind(C12): [13, 15, 17, 19, 21, 23, 25]
+== 4. is mu(P_{w-1}) mu(P_{w+1}) > mu(P_w)^2 ? ==
+  w= 9: no   relative difference -9.46e-10
+  w=11: no   relative difference -7.64e-12
+  w=13: yes  relative difference +1.85e-14
+  w=15: yes  relative difference +4.32e-15
+== 5. needed for a_2(n) < kappa^(n^2): a_2(n) < lambda_0^n and lambda_0 < kappa^n ==
+  n= 3: True, True
+  n= 5: True, True
+  n= 7: True, True
+  n= 9: True, True
+  n=11: True, True
+  n=13: True, True
+  n=15: True, True
+  n=17: True, True
+  n=19: True, True
