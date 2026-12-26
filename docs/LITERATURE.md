@@ -64,7 +64,9 @@ and citations of Chan–Rechnitzer.
 
 No prior statement was found of the strict even-n inequality, the odd-n trace
 conjecture for disjointness matrices of complexes, or the rotated-lattice CTMRG
-comparison. Svoray's Rem 2.16 notes the n = 3 case a_2(3) = 34 < λ_2(3)³ ≈ 36.03
+comparison. (The trace conjecture is false for general complexes and is now kept
+only for paths and cycles, see [ALGEBRAICITY.md](ALGEBRAICITY.md) §5.) Svoray's
+Rem 2.16 notes the n = 3 case a_2(3) = 34 < λ_2(3)³ ≈ 36.03
 of the conjecture. No paper citing Svoray was found.
 
 ## Implications for this project

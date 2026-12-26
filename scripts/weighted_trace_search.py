@@ -7,6 +7,9 @@ for all face weights w that decrease under inclusion. Here we maximise
     G = sum_{i>=1} r_i^n / sum_{i>=1} |r_i|^n,   r_i = mu_i / rho,
 over w. G > 0 would be a counterexample. G lies in [-1, 1].
 
+(D) is false: odd_trace_counterexamples.py has exact counterexamples, the smallest
+with 4017 faces. The complexes searched here are too small to show that.
+
   1. reduction: genuine complexes with m junk vertices per layer converge to M_w
   2. gradient ascent over w on simplices, grid complexes and the Fano plane
   3. the same on random complexes (fixed seeds and run counts)

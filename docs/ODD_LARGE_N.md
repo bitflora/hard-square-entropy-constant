@@ -9,7 +9,8 @@ With the even case (ALGEBRAICITY.md §1), **Svoray's exceptional set
 E_2 = {n : a_2(n) = κ^{n²}} is finite**, and it contains only odd n with
 33 ≤ n < n₀. So his Thm 4.15(2) applies for all large n: if κ is algebraic, then
 deg a_2(n)^{1/n²} → ∞ along all n, not only along even n. The theorem does not
-use Conjecture (D), and it does not prove (D) or say whether κ is algebraic.
+use the trace inequalities (G) and (D) of ALGEBRAICITY.md §5 ((D) is false in general),
+and it does not say whether κ is algebraic.
 
 **Idea.** Let G = C_n □ C_n and let B = G × K₂ be its bipartite double cover.
 Then i(G)² = i(B)·(1 − Q), where Q is the probability that a "disagreement set"
@@ -198,7 +199,9 @@ the exact occupation probability on B for n = 3 at z = 0.2, 0.5, 1 to 10⁻¹⁶
   too lossy: even the bare ratio (0.479/0.4548)ⁿ does not beat n² until n is in the
   hundreds. One would need a sharper bound on E (its true rate is about 0.37, not
   0.45) and an explicit lower bound on Q.
-* **Conjecture (D)** is untouched, but it is no longer needed for the finiteness of E_2.
+* **The trace inequality (G)** for paths and cycles is still open and would settle every
+  odd n. It is not needed for the finiteness of E_2. The general forms, (G) for all
+  graphs and (D) for all complexes, are false (ALGEBRAICITY.md §5).
 * **Literature** (checked 2026-12-24). Known ingredients: the counting in Lemma 1
   (Zhao, CPC 19 (2010) 315–320); Lemma 2 and the FKG order (van den Berg–Steif,
   SPA 49 (1994) 179–197, Thm 2.4 and eq. (3.1)); the self-avoiding-walk tree (Weitz,

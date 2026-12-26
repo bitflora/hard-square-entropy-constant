@@ -33,11 +33,12 @@ establish:
    a prime power p^k with p ≤ 31, then deg κ = p^{2k} ≥ 7⁴ = 2401.
 5. **Conjecture, strongly supported:** for odd n ≥ 3,
    a_2(n) < λ₀(n)^n < κ^{n²}, where λ₀(n) is the top eigenvalue of the
-   width-n periodic transfer matrix. Together with (1) this would give
-   E_2 = ∅. Then all of Svoray's §5 is vacuous for hard squares, and his
-   Thm 4.15 applies at every n. §5 below reduces this conjecture to one
-   clean inequality, (G). (G) is unproved but holds in every test, including
-   a directed counterexample search (§5d).
+   width-n periodic transfer matrix (certified for odd n ≤ 19). Together
+   with (1) this would give E_2 = ∅. Then all of Svoray's §5 is vacuous for
+   hard squares, and his Thm 4.15 applies at every n. §5 below reduces
+   a_2(n) < κ^{n²} to one inequality, (G), for paths and cycles. There (G) is
+   unproved but holds in every test. For general graphs (G) is **false**, so
+   a proof has to use something about paths and cycles.
 
 6. **Theorem (2026-12-24, computer-assisted):** a_2(n) < κ^{n²} for all
    sufficiently large odd n, so E_2 is finite. The proof is in
@@ -210,8 +211,8 @@ for T_n. Dense eigenvalues for n ≤ 18 show the following.
 
 Two terms contribute with the same sign:
 
-* λ₀(n)^{1/n} − κ alternates in sign. For even n it is positive; that is
-  step (a)–(d).
+* λ₀(n)^{1/n} − κ alternates in sign. For even n, steps (a)–(d) prove
+  λ₀(n) ≥ κⁿ (the strictness in (a) is lost in the limit N → ∞).
 * The most negative eigenvalue (ratio ≈ −0.47 to −0.48, the staggered mode)
   enters as (λ_min/λ₀)^n.
 
@@ -220,10 +221,14 @@ pattern. Hence:
 
 **Conjecture.** For odd n ≥ 3, a_2(n) < λ₀(n)^n < κ^{n²}. Combined with
 the theorem, this gives E_2 = ∅. The first inequality is tr T_n^n < λ₀^n; the
-paper notes it at n = 3 (Rem 2.16: 34 < 36.03). It holds numerically for all
-odd 3 ≤ n ≤ 19: a_2(n)/λ₀^n − 1 = −5.6e-2, −1.8e-2, …, −5.4e-6, −1.3e-6. The second inequality says the odd-circumference cylinder has
-strictly smaller entropy per site than the plane. It holds for odd 5 ≤ n ≤ 17,
-where |λ₀^{1/n}/κ − 1| decays like 0.43^n.
+paper notes it at n = 3 (Rem 2.16: 34 < 36.03). It holds for all odd
+3 ≤ n ≤ 19: a_2(n)/λ₀^n − 1 = −5.6e-2, −1.8e-2, …, −5.4e-6, −1.3e-6. The
+second inequality says the odd-circumference cylinder has strictly smaller
+entropy per site than the plane. It holds for odd 3 ≤ n ≤ 19, where
+|λ₀^{1/n}/κ − 1| decays like 0.43^n. Both are certified for these n in exact
+arithmetic, from the exact a_2(n) and the Chan–Rechnitzer lower bound on κ
+([`scripts/odd_trace_counterexamples.py`](../scripts/odd_trace_counterexamples.py),
+section 5).
 
 ## 3. LLL: no low-degree, low-height algebraic κ
 
@@ -262,7 +267,7 @@ D ≤ 19 the cap is below H_D, so **E_2 ≠ ∅ ⇒ deg κ ≥ 20** (numerical).
 (exact). So these primes are tame, and Cor 5.8 gives
 deg a_2(p^k)^{1/p^{2k}} = p^{2k}. If p^k ∈ E_2 with p ≤ 31, then p is odd (§1)
 and p^k ≥ 33 (§2), so D = p^{2k}. The smallest option is p^k = 49, D = 2401.
-The others are 81 → 6561, 121 → 14641, 125 → 15625, 169 → 28561. Any other
+The next are 81 → 6561, 121 → 14641, 125 → 15625, 169 → 28561. Any other
 element of E_2 is odd and ≥ 33. By Prop 5.3, all elements of E_2 share an
 odd prime.
 
@@ -288,16 +293,22 @@ more digits push H_D up, at 175 → N digits, about H_D^{N/175}.
 
 ## 5. Odd n: reduction to an odd-cycle trace inequality (attempted proof)
 
-Tests: [`scripts/odd_trace_tests.py`](../scripts/odd_trace_tests.py), output
-in [`runs/odd_trace_tests.txt`](../runs/odd_trace_tests.txt).
+Tests: [`scripts/odd_trace_tests.py`](../scripts/odd_trace_tests.py) (floating
+point), output in [`runs/odd_trace_tests.txt`](../runs/odd_trace_tests.txt).
+Exact counterexamples to the general statements:
+[`scripts/odd_trace_counterexamples.py`](../scripts/odd_trace_counterexamples.py),
+output in [`runs/odd_trace_counterexamples.txt`](../runs/odd_trace_counterexamples.txt).
 
 Notation as in §1: S_H is the disjointness matrix on Ind(H) and μ(H) its top
 eigenvalue. For every n ≥ 2, i(C_n □ H) = tr S_Hⁿ. For even n, tr S_Hⁿ > μⁿ
 (step (a)). The odd-n statement we need is the mirror image:
 
-> **(G)** For every graph H and every odd n: i(C_n □ H) = tr S_Hⁿ ≤ μ(H)ⁿ,
+> **(G)** For the graph H and odd n: i(C_n □ H) = tr S_Hⁿ ≤ μ(H)ⁿ,
 > with strict inequality when H is nonempty. Equivalently, the eigenvalues
 > of S_H other than μ have Σ_{i≥1} μ_iⁿ ≤ 0.
+
+We need (G) only when H is a path or a cycle, and there it is open. It is
+**not** true for every graph; a counterexample follows below.
 
 **Proposition (proved).** Suppose (G) holds for H = P_N (every N) and for
 H = C_n. Then a_2(n) < κ^{n²} for that odd n.
@@ -310,16 +321,25 @@ H = C_n. Then a_2(n) < κ^{n²} for that odd n.
    μ(P_N)^{1/N} → κ (Fekete, as in §1(c)).
 3. Then a_2(n) = tr T_nⁿ < λ₀(n)ⁿ ≤ κ^{n²}, using strict (G) for H = C_n. ∎
 
-Together with §1, (G) would give E_2 = ∅. The same induction as §1(d), run
-with "≤" and the limits taken last, gives a_d(n) < κ_d^{n^d} for odd n in
-every d. That version is only sketched here.
+For P_N, step 2 uses only the growth rate in N: it needs λ₀(n) ≤ κⁿ and
+nothing more. Together with §1, (G) for paths and cycles would give E_2 = ∅.
+
+**The same in every d (proved).** Suppose (G) holds for
+H = C_n^{j−1} □ P_m^{d−j}, for all 1 ≤ j ≤ d and all m. Then a_d(n) < κ_d^{n^d}
+for that odd n.
+
+*Proof.* Let g_j = lim_m i(C_n^j □ P_m^{d−j})^{1/(n^j m^{d−j})} for 0 ≤ j ≤ d.
+The limit exists because i is submultiplicative in each path length, and
+g_0 = κ_d. For H as above, (G) and submultiplicativity give
+i(C_n □ H) ≤ μ(H)ⁿ ≤ i(H □ P_m)^{n/m}. Take n|H|-th roots and let m → ∞:
+g_j ≤ g_{j−1}. For j = d the first inequality is strict and H = C_n^{d−1} does
+not depend on m, so a_d(n)^{1/n^d} < μ(H)^{1/|H|} ≤ g_{d−1} ≤ … ≤ g_0 = κ_d. ∎
 
 For H = K₁, (G) reads L_n = φⁿ + ψⁿ < φⁿ, which holds because ψ < 0 and n is
 odd. It also holds for disjoint unions (tr is multiplicative) and for
 H = K₂, K₃ by hand.
 
-**Evidence that (G) is true, and how general it is.** All tests are over
-odd n ≤ 41.
+**Evidence, and how general (G) is.** All tests are over odd n ≤ 41.
 
 | family | result |
 |---|---|
@@ -327,18 +347,92 @@ odd n ≤ 41.
 | 3000 random graphs, up to 9 vertices | holds |
 | 1000 random simplicial complexes, many not flag (not of the form Ind(H)), up to 2500 faces | holds; largest excess −3.5·10⁻³⁷ |
 | families not closed under subsets: rows + columns of a k×k grid, with or without ∅ | **fails**: excess 1.0, 0.05–0.25 at n = 3, and 3·10⁻¹¹ for k = 5 with ∅ and the singletons added |
-| the closure under subsets of those same families | holds |
+| the closure under subsets of those same families | holds for k ≤ 5, **fails** for larger k (next paragraph) |
 
-So the natural general form is:
+These tests suggested the same inequality for all complexes:
 
-> **(D)** For every simplicial complex Δ (a family of sets closed under
-> subsets, including ∅), the disjointness matrix M_Δ has
-> tr M_Δⁿ ≤ ρ(M_Δ)ⁿ for all odd n.
+> **(D)** The simplicial complex Δ (a family of sets closed under subsets,
+> including ∅) has tr M_Δⁿ ≤ ρ(M_Δ)ⁿ for all odd n, where M_Δ is its
+> disjointness matrix.
 
-Closure under subsets is essential, but being of the form Ind(H) is not.
-Tensor powers of any nonnegative indefinite 2×2 matrix, such as
-[[1,b],[b,0]] for hard-core at other activities or [[1,1],[1,c]] with
-0 < c < 1, gave no violations either.
+**(G) and (D) are false in general (proved).** Let H = K_k × K_k: the vertices
+are the cells of a k × k grid, adjacent when they differ in both row and
+column. For every odd n ≥ 3, tr S_Hⁿ/μ(H)ⁿ → 1 + 7⁻ⁿ as k → ∞, so (G) fails at
+every odd n ≥ 3 once k is large. Exact integer arithmetic shows how early
+(section 1 of the script):
+
+| k | independent sets | odd n checked | tr S_Hⁿ > μ(H)ⁿ certified for |
+|---|---|---|---|
+| 7 | 1 730 | n ≤ 41 | none |
+| 8 | 4 017 | n ≤ 41 | n ≥ 35 |
+| 9 | 9 118 | n ≤ 17 | n ≥ 15 |
+| 10 | 20 361 | n ≤ 13 | n ≥ 11 |
+| 12 | 98 137 | n ≤ 9 | n ≥ 7 |
+
+*Proof.* Cells that pairwise share a row or a column all lie in one row or in
+one column. So Ind(H) consists of the subsets of single rows and columns,
+which is the last family in the table above. Put q = 2^k and index by the 2kq
+pairs (line, subset of that line). This repeats ∅ and the single cells, fewer
+than (k + 1)² repetitions in all.
+
+1. Let M₀ have entry 1 between two row sets and between two column sets, and
+   3/4 between a row set and a column set. It has rank 2, with eigenvalues
+   7kq/4 and kq/4.
+2. The disjointness matrix differs from M₀ by a matrix of norm O(√k·q). Within
+   one line the difference is a q × q block with entries 0 and −1, of norm
+   ≤ q. Between A ⊆ row i and B ⊆ column j it is
+   1/4 − [c ∈ A][c ∈ B] = −(α + β + αβ)/4, where c is the common cell and the
+   signs α, β = ±1 say whether c ∈ A and c ∈ B. The signs of different cells
+   are orthogonal functions on the subsets of a line, so the terms α, β, αβ
+   have norms at most √k·q, √k·q, q.
+3. Deleting the repetitions is a change of norm O(k^{3/2}·q^{1/2}).
+4. By Weyl's inequality μ₀ = μ(H) = 7kq/4 + O(√k·q), μ₁ = kq/4 + O(√k·q), and
+   all other |μ_i| are O(√k·q). Since Σ_i μ_i² = tr S_H² ≤ (2kq)², we get
+   Σ_{i≥2} |μ_i|ⁿ = O((√k·q)^{n−2}·(kq)²) = o(μ₀ⁿ) for n ≥ 3, while
+   (μ₁/μ₀)ⁿ → 7⁻ⁿ. ∎
+
+The mechanism: two sets in different rows never meet, while a set in a row
+and a set in a column meet with probability 1/4. So successive time slices
+prefer to stay with rows, or to stay with columns, and the second eigenvalue
+is large and *positive*. At k = 9 it is +0.113·μ, against −0.094·μ for the most
+negative one. For cycles it is the other way round: +0.220 against −0.479 at
+n = 18 (§2).
+
+**What survives: bipartite H and large n (proved).** Let H be connected and
+bipartite, for example H = P_N. Then S_H has a negative simple eigenvalue that
+exceeds in modulus all eigenvalues except μ. So (G) holds for H at all large
+odd n. The same follows for every nonempty bipartite H, because the traces are
+positive and, like the top eigenvalues, multiply over components.
+
+*Proof.*
+1. Let A, B be the two sides. Order Ind(H) by I ≤ J iff I∩A ⊆ J∩A and
+   I∩B ⊇ J∩B. This is a distributive lattice. If I∩J = ∅ and I′∩J′ = ∅ then
+   (I∨I′)∩(J∧J′) = ∅ and (I∧I′)∩(J∨J′) = ∅. So by the four functions theorem
+   S_H maps log-supermodular functions to log-supermodular functions, and its
+   Perron vector x, a limit of multiples of S_H^m·1, is log-supermodular.
+2. P(I, J) = [I∩J = ∅]·x_J/(μ·x_I) is a Markov chain with eigenvalues μ_i/μ.
+   By Holley's inequality P(I, ·) dominates P(I′, ·) when I ≤ I′. So P maps
+   increasing functions to decreasing ones.
+3. Call f *strict at* (v, K) if v ∉ K, K∪{v} ∈ Ind(H) and f(K) ≠ f(K∪{v}).
+   Claim: if f is increasing and strict at (u, K), then Pf is strict at (v, I)
+   whenever v = u or v ~ u, v ∉ I, I∪{v} ∈ Ind(H) and I∩K = ∅.
+   Take v ∈ A (for v ∈ B reverse the order). P(I∪{v}, ·) is P(I, ·)
+   conditioned on v ∉ J, so (Pf)(I) − (Pf)(I∪{v}) is a positive multiple of
+   E[f(J) | v ∈ J] − E[f(J) | v ∉ J] under P(I, ·). By Holley there is a coupling
+   J′ ≤ J of the second law with the first. With J″ = J′∖N(v) we have
+   J′ ≤ J″ ≤ J″∪{v} ≤ J. If the difference were 0, f would be constant between J′
+   and J″∪{v}, for every J′ disjoint from I∪{v}. For u = v take J′ = K = J″. For
+   u ~ v take J′ = K∪{u} ≤ K ≤ J″. Both contradict strictness at (u, K).
+4. A nonconstant f is strict somewhere. Applying the claim first with I = ∅
+   and then repeatedly, P^m f is strict at every (v, I) for all m > |V(H)|,
+   because H is connected. So −P maps the cone of increasing functions modulo
+   constants into itself, and (−P)^m maps its nonzero elements into the
+   interior. By Perron–Frobenius for cones, −P has modulo constants a simple
+   eigenvalue r > 0 that exceeds the others in modulus. Those eigenvalues are
+   −μ_i/μ, i ≥ 1. ∎
+
+This does not cover C_n with n odd, and for P_N the threshold on n may depend
+on N, so it does not prove the conjecture.
 
 **Proof attempts, and why each failed.**
 
@@ -346,14 +440,19 @@ Tensor powers of any nonnegative indefinite 2×2 matrix, such as
   eigenvalue at least as large in modulus. **False.** For example, the
   ≤ 2-subsets of [10] have 45 positive eigenvalues besides the top one and
   only 10 negative ones. The odd power sums still come out negative, so the
-  mechanism is cancellation across the whole spectrum, not termwise.
+  mechanism is cancellation across the whole spectrum, not termwise. Pairing
+  also fails for paths and cycles, first for P₆ and C₆ (numerically).
 * *Inertia:* write M_Δ = Y·diag((−1)^{|K|})·Yᵀ, with Y_{IK} = [K ⊆ I]
   unitriangular (inclusion–exclusion). Then M_Δ has exactly #{even faces}
   positive and #{odd faces} negative eigenvalues. This is true but does not
   control the sizes.
-* *Induction on faces:* the defect ρⁿ − tr M_Δⁿ never decreased in 35 553
-  single-face additions (n = 3, 5, 9). It is 0 at Δ = {∅}, so proving this
-  monotonicity would prove (D).
+* *Induction on faces:* the defect ρⁿ − tr M_Δⁿ is 0 at Δ = {∅}, so (D) would
+  follow if it never decreased when a face is added. It did not decrease in
+  11 851 random single-face additions, each tested at n = 3, 5, 9. But it
+  **does decrease** in general, as it must since (D) is false. The smallest
+  case we certified is a new isolated vertex added to Ind(C₈) (47 faces), at
+  n = 21, 23, 25. For Ind(C₁₂) it already happens at n = 13 (section 3 of the
+  exact script).
   * Vertex decomposition: with Δ = del(v) ∪ v∗lk(v), the nonzero spectrum
     of M_Δ equals that of (A ⊗ M_del)(I ⊕ P_lk). Here A = [[1,1],[1,0]] and
     P_lk is the 0/1 diagonal selecting lk(v) ⊆ del(v). So adding a face
@@ -362,8 +461,7 @@ Tensor powers of any nonnegative indefinite 2×2 matrix, such as
     monotone iff the **local** inequality (Mⁿ)_{II} ≤ ρⁿ x_I² holds, with x
     the Perron vector. That local inequality is **false**: it fails for
     Ind(C₁₃) and Ind(C₁₄) at n ≥ 13 (relative excess up to 2.9·10⁻¹², from
-    exact diagonals and a 300-bit Perron vector). So any monotonicity proof
-    has to use the discrete step, not a derivative.
+    exact diagonals and a 300-bit Perron vector).
 * *Splicing / lift inequalities:* (G) is equivalent to
   i(C_n □ H)^m ≤ i(C_{mn} □ H) for all even m. For m = 2 and bipartite H,
   C_{2n} □ H is the bipartite double cover of C_n □ H. So Zhao's
@@ -372,11 +470,11 @@ Tensor powers of any nonnegative indefinite 2×2 matrix, such as
   small n. For large n, tr Mⁿ/ρⁿ → 1, while any fixed non-Perron vector
   loses a constant factor.
 
-**Status.** The odd-n conjecture is now a consequence of (D), a clean
-statement about simplicial complexes with no hard-square specifics. It has
-no proof yet and no counterexample, and a search found no statement of it in
-the literature. The most promising route is the face-monotonicity of the
-defect, which held in every test.
+**Status.** a_2(n) < κ^{n²} for odd n follows from (G) for paths and cycles,
+which is open: no proof and no counterexample. The two general statements we
+first aimed at, (G) for all graphs and (D) for all complexes, are false. (The
+literature search, made for the general form, found no statement of either.)
+So a proof has to use something that paths and cycles have and K_k × K_k lacks.
 
 ### 5b. The induction step, made precise
 
@@ -398,38 +496,61 @@ M_{σσ} = 0. So d/ds tr Mⁿ = n·tr(Mⁿ⁻¹ ∂M/∂s) = (2n/s)(Mⁿ)_{σσ}
 Feynman gives dν/ds = 2x_σ(bᵀx_Δ), and the σ-row of Mx = νx gives
 s·bᵀx_Δ = νx_σ. Finite differences agree to 6+ digits. ∎
 
-So (D) follows, by induction from Δ = {∅} (where d = 0), from:
+So tr M_Δⁿ ≤ ρⁿ holds for a complex Δ if its faces can be added one at a time,
+starting from {∅} (where d = 0), with this at every step and every s ∈ (0, 1]:
 
-> **(L′)** For every complex Δ, every face σ that can be added, every
-> s ∈ (0, 1] and every odd n: (M(s)ⁿ)_{σσ} ≤ ρ(s)ⁿ·x₀,σ(s)².
+> **(L′)** (M(s)ⁿ)_{σσ} ≤ ρ(s)ⁿ·x₀,σ(s)², where σ is the face being added.
 > Equivalently, the spectral measure of M(s) at σ, minus its Perron atom,
-> has nonpositive odd moments.
+> has a nonpositive n-th moment.
 
-For n = 1, (L′) is trivial because M_{σσ} = 0.
+For n = 1, (L′) is trivial because M_{σσ} = 0. We first conjectured (L′) for
+every complex, every face that can be added and every odd n. **That is false**,
+in three ways.
 
-**This explains §5's failed local inequality.** In Ind(C₁₄), the inequality
-(Mⁿ)_{II} ≤ ρⁿx_I² fails at n = 13 at exactly **one** of the 843 faces,
-namely I = ∅, which is never the face being added. Tests (section 6 of the
-script, odd n ≤ 21) found:
+1. *A new isolated vertex* (issue #1). Let σ = {v} with v a new vertex. Then b
+   is the all-ones vector, which is the ∅ row of M_Δ: b = M_Δ·e_∅. So as s → 0,
+   (L′) becomes the ∅ inequality (M_Δⁿ)_{∅∅} ≤ ρⁿx_∅², which fails for
+   Ind(C₁₃) and Ind(C₁₄) (§5). At s = 1, (L′) fails for Ind(C₁₄) + v at every
+   odd n from 13 to 31 (certified, section 2 of the exact script). A smaller
+   example, from issue #1, is Ind(C₆) + v at s = 1/2 and odd n from 23 to 31.
+2. *Every order of the faces, for some complexes.* (D) fails for the complexes
+   of §5. So however their faces are ordered, (L′) fails at some step.
+3. *Small faces next to a long path (proved).* Fix a bound on |σ|. For all
+   large N, (L′) fails at n = 13 and small s for every face σ within that
+   bound that can be added to Ind(P_N). In particular it fails when
+   Ind(P_{N+1}) is built from Ind(P_N): the first new face is an isolated
+   vertex.
 
-* at the nonempty faces of 403 complexes, including Ind(P₁₂), Ind(C₁₃) and
-  Ind(C₁₄): no violation;
-* for 1200 triples (complex, removable maximal face σ, s ∈ [0.05, 1]),
-  (L′) at the added face: no violation.
+   *Proof.* Let M = S_{P_N} and m_j = bᵀM^j b. As s → 0, (L′) at n = 13 becomes
+   m₁₁ ≤ ρ¹¹(b·u₀)², with u₀ the Perron vector of M. Now
+   ρ¹²(b·u₀)² ≤ m₁₂ because 12 is even, and ρ ≥ m₁₃/m₁₂, a Rayleigh quotient.
+   So (L′) would give m₁₁·m₁₃ ≤ m₁₂². But m_j counts the independent sets of
+   P_{j+1} □ P_N whose first and last layers avoid σ. This is i(P_{j+1} □ P_N) up
+   to a factor of at most 4^{|σ|}, and it grows like μ(P_{j+1})^N. Since
+   μ(P₁₂)·μ(P₁₄) > μ(P₁₃)² (certified, section 4 of the exact script), it fails
+   for large N. ∎
 
-The worst relative excess is 0 to float precision (equality only in the
-limit n → ∞).
+   The relative margin is only 1.8·10⁻¹⁴. For an isolated vertex the failure
+   starts, numerically, near N ≈ 10⁷. Tests at small N cannot see it:
+   Ind(P₁₂) + v shows nothing.
 
-**Where this leaves the proof.** The induction now needs one local, spectral
-fact. The resolvent at σ is
+The floating-point tests in section 6 of
+[`scripts/odd_trace_tests.py`](../scripts/odd_trace_tests.py) (odd n ≤ 21) did
+not include these cases. They found no violation at the nonempty faces of 403
+complexes, including Ind(P₁₂), Ind(C₁₃) and Ind(C₁₄), nor at the added face in
+1200 triples (complex, removable maximal face σ, s ∈ [0.05, 1]). In Ind(C₁₄)
+itself, (Mⁿ)_{II} ≤ ρⁿx_I² fails at n = 13 at exactly **one** of the 843 faces,
+namely I = ∅.
+
+**Where this leaves the proof.** The Lemma still reduces (G) for one H to (L′)
+along one order of the faces of Ind(H). For long paths, point 3 rules out the
+vertex-by-vertex order. Adding all vertices first and then the faces by size
+is not excluded, but we have no proof for any order. The resolvent at σ is
 ((z − M(s))⁻¹)_{σσ} = 1/(z − s²·G_b(z)), with G_b(z) = bᵀ(z − M_Δ)⁻¹b.
 So (L′) is a statement about how this one-step continued fraction transforms
 the spectral measure of the vector b, which is the indicator of the induced
-subcomplex Δ[V∖σ]. The obvious inductive hypothesis, "non-top odd moments
-≤ 0 for indicators of subcomplexes", is false: b = e_∅ is exactly the ∅
-case above. So any proof has to use the extra structure that comes from σ
-being addable. Every facet τ = σ∖v lies in Δ, so b ≤ row_τ(M_Δ) entrywise,
-and b contains ∅. No proof of (L′) yet.
+subcomplex Δ[V∖σ]. It is not enough to use that σ is addable, i.e. that every
+facet τ = σ∖v lies in Δ, so that b ≤ row_τ(M_Δ) entrywise and b contains ∅.
 
 ### 5c. Attempt at (L′): proved identities, adversarial tests, dead ends
 
@@ -453,39 +574,45 @@ and b contains ∅. No proof of (L′) yet.
   * If t ≥ 0, then d(N′) ≥ λ₊ⁿ·d(N) ≥ 0.
   * If t < 0, then d(N′) = λ₊ⁿρⁿ − (λ₊ⁿ − |λ₋|ⁿ)·t > 0.
 
-  So (D) is preserved under joins with a weighted vertex. The open case is
-  non-uniform weights: links that are proper subcomplexes.
+  So (D) is preserved under joins with a weighted vertex. For non-uniform
+  weights (links that are proper subcomplexes) it is not preserved in general,
+  since (D) is false.
 
-**Adversarial tests of (L′)** (script section 7). None found a violation;
-the worst excess is −10⁻¹⁵ to −10⁻¹³, i.e. ≤ 0 to float precision.
+**Adversarial tests of (L′)** (script section 7). None of these found a
+violation; the worst excess is −10⁻¹⁵ to −10⁻¹³, i.e. ≤ 0 to float precision.
+They missed the failures listed in §5b.
 
 * *Small-s limit.* As s → 0, (L′) reduces to
-  bᵀM^{m}b ≤ ρ^{m}(b·u₀)² for odd m. The ∅-type failure would need
-  b = e_∅. That happens for Δ = ∂(simplex), σ = the simplex; tested for
-  k = 2…12 vertices, no violation.
-* *Ind(C_n) plus an edge face {i, i+1}.* This is the only kind of face that
-  can be added to Ind(C_n); there b = 1_{Ind(P_{n−2})}. Tested for
-  n = 5…16, at s ∈ [10⁻³, 1], for odd n ≤ 39.
+  bᵀM^{m}b ≤ ρ^{m}(b·u₀)² for odd m. The ∅-type failure needs b = e_∅ or
+  b = M·e_∅. The first happens for Δ = ∂(simplex), σ = the simplex; tested for
+  k = 2…12 vertices, no violation. The second is the new isolated vertex, and
+  it fails (§5b).
+* *Ind(C_n) plus an edge face {i, i+1}.* This is the only face on the old
+  vertices that can be added to Ind(C_n); there b = 1_{Ind(P_{n−2})}. Tested
+  for n = 5…16, at s ∈ [10⁻³, 1], for odd n ≤ 39.
 * *Grids Ind(3×3), Ind(3×4), Ind(4×4)* plus edge faces.
 * *Weighted recursive class 𝒦.* Start from [1] and apply N ↦ Y(N ⊕ −N)Yᵀ
   with arbitrary real weights w ∈ [0, 1]. This class contains all complexes.
   Over 400 random members, (D) holds, and the local inequality holds at
   every live non-root coordinate.
 
-So the natural fully continuous statement is:
+These tests suggested a fully continuous statement:
 
 > **(K)** For every N ∈ 𝒦 and odd n: tr Nⁿ ≤ ρⁿ. Moreover
 > (Nⁿ)_{kk} ≤ ρⁿ x_k² at every coordinate except the root.
 
-By Lemma 5b, the "local" half of (K) at the new coordinates implies the
-"trace" half for the next level.
+**Both halves are false.** 𝒦 contains the complexes of §5, for which the trace
+half fails, and Ind(C₁₄) + v, for which the local half fails at the coordinate
+of v. (By Lemma 5b, the local half at the new coordinates would imply the
+trace half for the next level.)
 
 **Dead ends.**
 
 * *FKG.* For bipartite H (which covers P_N), the time chain of the hard-core
   model is antimonotone in the sublattice-flipped order. So every increasing
   f has Cov(f(X₀), f(X_n)) ≤ 0 for odd n. That controls the odd moments
-  of increasing vectors only. The trace would need the identity on 1^⊥ to
+  of increasing vectors, and the sign of the second eigenvalue ("What survives"
+  in §5), but no more. The trace would need the identity on 1^⊥ to
   be a positive combination of (centered increasing)⊗(centered increasing),
   and that already fails for P₂: Ind(P₂) is a 3-chain in the flipped order,
   and nested up-sets are positively correlated.
@@ -496,12 +623,15 @@ By Lemma 5b, the "local" half of (K) at the new coordinates implies the
 * *Cylinder superadditivity* λ₀(T_n)λ₀(T_m) ≤ λ₀(T_{n+m}). It is plausible
   for n, m odd but false for n, m even, so it cannot be iterated to the limit.
 
-**Status.** The chain (K)/(L′) ⇒ (D) ⇒ (G) ⇒ a₂(n) < κ^{n²} for odd n is
-complete apart from (L′). (L′) survives every adversarial family tried. The
-reformulation most likely to admit a proof is the resolvent form,
-((z − M(s))⁻¹)_{σσ} = 1/(z − s²G_b(z)), together with the word expansion
-above. It needs a positivity statement about how a one-step continued
-fraction acts on spectral measures of the special vectors b.
+**Status.** Proved: (G) for P_N (all N) and C_n implies a₂(n) < κ^{n²} for odd n.
+Open: (G) for these graphs. False: (K), (D), (G) for every graph, and (L′) for
+every face that can be added. The chain (K)/(L′) ⇒ (D) ⇒ (G) therefore starts
+from false statements and has to be replaced. The identities above (word
+expansion, N ⊕ (−N), resolvent form) stay valid. For long paths the local
+inequality fails at small faces even though (G) is expected to hold, so a proof
+probably has to work with the whole trace.
+For *sufficiently large* odd n, a₂(n) < κ^{n²} is proved by another method that uses
+neither (G) nor (D): see [ODD_LARGE_N.md](ODD_LARGE_N.md).
 
 ### 5d. Weighted form of (D), a directed search, and a density criterion
 
@@ -516,6 +646,12 @@ For w: Δ → [0, ∞) let M_w = W^{1/2} M_Δ W^{1/2}, W = diag(w). Call w
 
 > **(D_w)** For every complex Δ, every decreasing w and every odd n:
 > tr M_wⁿ ≤ ρ(M_w)ⁿ.
+
+**(D_w) is false, because (D) is** (§5; take w = 1). This subsection was written
+before that was known. The equivalence below is still correct, but it now links
+two false statements. The search did not find a counterexample because its
+complexes were too small. The density criterion at the end does not depend on
+(D) and is still open.
 
 **Proposition (proved).** For each odd n ≥ 3, (D) for all complexes implies
 (D_w) for all complexes and decreasing weights. The converse is w = 1, so the
@@ -541,14 +677,14 @@ take w integer-valued and not identically 0.
    tr Aⁿ/mⁿ = tr M_wⁿ + O(m^{−1/2}) + O(m^{1−n}) → tr M_wⁿ.
    Apply (D) to Δ^(m) and let m → ∞. ∎
 
-Consequences:
+Consequences (each for a fixed odd n; the first two are vacuous wherever (D) fails):
 
-* (D) at activity 1 implies (D) at every activity z ∈ [0, 1], with
+* (D) for all complexes at activity 1 implies (D) at every activity z ∈ [0, 1], with
   w(I) = z^{|I|}.
 * The path M(s) of §5b is the case w(σ) = s², w = 1 elsewhere. That w is
-  decreasing because σ is maximal. So (D) already implies d(s) ≥ 0 along the
+  decreasing because σ is maximal. So (D) for all complexes would imply d(s) ≥ 0 along the
   whole path.
-* The k×k rows-and-columns families of §5, which violate the inequality, are
+* The k×k rows-and-columns families of §5 that are not closed under subsets are
   not limits of decreasing weights: the weight on a row can never exceed the
   weight on its subsets.
 
@@ -564,12 +700,16 @@ G > 0 would disprove (D).
 | random complexes, 5–9 vertices, ≤ 110 faces | 12 000 ascents, n = 3, 5, 9 | −0.752 (n = 3) |
 | k-skeleta of the simplex, w = 1, N = 4, 8, …, 100, every k | exact S_N blocks, n = 3…9 | −0.0044 (n = 3, N = 100) |
 
-No violation. The small |G| in the last row is not a near miss. It comes from
+No violation, although (D) is false. The searched complexes have at most 110
+faces, and the skeleta are a special family. The smallest certified
+counterexample in §5 has 4017 faces (k = 8, n = 35), and the closed 3×3 and 4×4
+grids are its small members, where the inequality still holds. So this search
+says nothing about larger complexes. The small |G| in the last row is not a near miss. It comes from
 the full simplex, where M is a tensor power and (D) is proved: the excess
 tr Mⁿ/ρⁿ − 1 = (1 − φ^{−2n})^N − 1 tends to −1, while the sum of |r_i|ⁿ grows.
 On a simplex the best weight found was always w = 1. That does not carry over
 to other complexes, where the optimum can beat that of the largest facet.
-This is numerical evidence only (float64, local ascent).
+All of this is float64 with local ascent.
 
 **A density criterion for λ₀(n)^{1/n} ≤ κ, n odd.** At activity z let
 p_n(z) = (1/n) log λ₀(n, z) on the cylinder C_n × Z, and p(z) = log κ(z) in the
