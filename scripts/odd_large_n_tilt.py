@@ -1,10 +1,12 @@
-"""Certified tilted contraction bound for the self-avoiding-walk tree (z <= 1).
+"""Numerical tilted contraction check for the self-avoiding-walk tree (z <= 1).
 
 Used in docs/ODD_LARGE_N.md. For children (p1,p2,p3) in [0,1/2]^3, q = prod(1-p_i),
-p_u = q/(1+q), prove by branch and bound (floats, with a 1e-9 safety margin) that
+p_u = q/(1+q), check by branch and bound (floats, with a 1e-9 safety margin) that
     F = p_u^B * sum_i a_i p_i^(1-B) <= bound
 for the weights a below. p_u decreases and p_i^(1-B) increases in p, so on a cell
 F <= p_u(lower corner)^B * sum a_i (upper corner)^(1-B).
+
+For an exact proof at the parameters of §5 see odd_large_n_exact.py.
 
 Usage: python scripts/odd_large_n_tilt.py T KAPPA B
 """

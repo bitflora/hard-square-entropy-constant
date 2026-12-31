@@ -615,23 +615,46 @@ large odd $n$, and \eqref{eq:QE} gives the claim.
 \end{proof}
 
 \subsection{The two certified inequalities}\label{sec:cert}
-For \eqref{eq:contr} we use branch and bound on $[0,\frac12]^3$. On a subcube, $p$ is
-largest at the lower corner and each $p_i^{1-\beta}$ at the upper corner.
+The script \path{scripts/odd_large_n_exact.py} checks both inequalities
+using rational arithmetic. For \eqref{eq:contr} put
+$r=1-\beta$, $P(x)=q(x)/(1+q(x))$, where $q(x)=\prod_i(1-x_i)$.
+Use the Taylor sum of $e^\tau$ through degree eight, with remainder between
+zero and $\tau^9/(9!(1-\tau/10))$. This gives $\gamma=e^{-2\tau}<0.4548$
+and rational upper bounds $b_i$ on the weights $\alpha_i$ (all one in the
+untilted case).
 
-For \eqref{eq:R}, order configurations on $\mathbb Z^2$ upwards on even and downwards on odd
-sites. The $\nu$-expectation of a local monotone function then lies between its
-expectations in a finite box with the two extremal boundary conditions, in which one
-sublattice is fully occupied outside the box. The functions $\sigma_0$,
-$\sigma_x\sigma_y$ ($x,y$ of equal parity) and $\sigma_x(1-\sigma_y)$ (opposite parity)
-are monotone. Transfer matrices on a $29\times36$ box give
-$\nu(\sigma_0)\in[0.226554,\,0.226587]$ and enclosures of the covariances $c(0,y)$ and
-$c(1,y)$. A cosine-shaped $\alpha$ on $14$ sites then gives $R_f\ge0.46394$.
+For each triple choose a point $x\in(0,\frac12]^3$ and bounds
+$y_i\ge x_i^r$, $C\ge P(x)^\beta$, checked by taking hundredth powers.
+Write $w_i=b_i y_i$, $S=\sum_iw_i$. Concavity gives
+$\alpha_i p_i^r\le w_i(1+r(p_i-x_i)/x_i)$, since the bracket is positive.
+Also $\log P$ is concave, being an increasing concave function of $\log q$.
+Using its tangent at $x$ and $1+u\le e^u$ for the sum of the preceding bounds gives
+\[
+ p^\beta\sum_i\alpha_i p_i^r\le CS\exp\Big(\sum_i g_i(p_i-x_i)\Big),\qquad
+ g_i=\frac{rw_i}{Sx_i}-\frac{\beta}{(1+q(x))(1-x_i)}.
+\]
+The exponent is at most $\Delta=\sum_i\max\{-g_ix_i,g_i(\frac12-x_i)\}$.
+The script supplies the rational data and checks $0\le\Delta<1$ and
+$CS/(1-\Delta)$ below the desired bound, which suffices as
+$e^\Delta\le1/(1-\Delta)$.
 
-Both computations use ordinary double-precision arithmetic with an a priori error
-allowance of $10^{-9}$, not interval arithmetic. In the transfer matrices only
-nonnegative numbers are added and multiplied, so relative rounding errors stay below this
-allowance. The scripts are \texttt{odd\_large\_n\_tilt.py} and
-\texttt{odd\_large\_n\_cov.py} in the repository.
+For \eqref{eq:R} take $\alpha_i=\min(i+1,25-i,10)$ for $0\le i<25$.
+Put $D_j(d)=|c(j,d)|/\operatorname{Var}_\nu(\sigma_0)$. By symmetry, the
+covariance signs and conditioning on a binary variable, $D_j(d)$ is the
+probability of occupation at $(d,j)$ given $\sigma_0=1$ minus that given
+$\sigma_0=0$, using vacancy instead at odd sites. Write $p_{st}(d,j)$ for
+the corresponding event probability in $[-33,33]\times[-10,10]$ with
+$\sigma_0=t$ and precisely the exterior sites of parity $s$ occupied.
+These events are increasing in the flipped order. With the pin fixed, FKG
+monotonicity in the exterior therefore gives
+\begin{align*}
+ D_1(d)&\ge\max\{0,p_{11}(d,1)-p_{00}(d,1)\},\\
+ D_0(d)&\le p_{01}(d,0)-p_{10}(d,0).
+\end{align*}
+Count by columns, forbidding adjacent occupied sites in a column, requiring
+consecutive masks to be disjoint and enforcing the boundary and pin.
+Inserting the resulting fractions in the numerator and denominator of $R_f$
+at $d=|i-i'|$ cancels the common variance and gives $R_f>0.4658$.
 
 The bounds are far from sharp. On cylinders of even circumference the second largest
 eigenvalue modulus, relative to the largest, is close to $0.4791$. Exact counts

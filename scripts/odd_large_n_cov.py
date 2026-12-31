@@ -1,14 +1,13 @@
-"""Rigorous lower bound for the axial decay rate R of plane hard squares (z = 1).
+"""Numerical lower bound for the axial decay rate R of plane hard squares (z = 1).
 
 Used in docs/ODD_LARGE_N.md. With c(j,y) = Cov(s_(0,0), s_(j,y)) in the plane and
 chat = (-1)^(j+y) c >= 0, any f = sum_y a_y (-1)^y s_(0,y) with a_y >= 0 gives
     R >= sum a_y a_y' chat(1,y-y') / sum a_y a_y' chat(0,y-y').
 Plane expectations are enclosed by the two extremal boundary conditions on a
-finite box (FKG in the sublattice-flipped order). Every float operation up to the
-final subtractions is an addition/multiplication/division of nonnegative numbers,
-so the relative rounding error is at most (number of operations)*2^-53 < 1e-9;
-EPS = 1e-9 absolute is added to every enclosure to cover it. Printed bounds are
-rounded outwards.
+finite box (FKG in the sublattice-flipped order). The float calculation uses
+an absolute margin EPS = 1e-9. The total number of operations times 2^-53
+already exceeds that margin for the 29-row example. For a proof with an
+independent integer calculation and different weights see odd_large_n_exact.py.
 
 Usage: python scripts/odd_large_n_cov.py HALF_HEIGHT COLUMNS_EACH_SIDE WINDOW
 """

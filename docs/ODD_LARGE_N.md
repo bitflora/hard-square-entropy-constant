@@ -1,7 +1,7 @@
 # a_2(n) < κ^{n²} for all sufficiently large odd n
 
 Date: 2026-12-24. Status: complete proof, computer-assisted at two constants
-(§5). Not yet read by anyone else. n₀ is not explicit.
+(§5). n₀ is not explicit.
 
 > **Theorem.** There is n₀ such that a_2(n) < κ^{n²} for every odd n ≥ n₀.
 
@@ -14,8 +14,8 @@ and it does not say whether κ is algebraic.
 
 **Idea.** Let G = C_n □ C_n and let B = G × K₂ be its bipartite double cover.
 Then i(G)² = i(B)·(1 − Q), where Q is the probability that a "disagreement set"
-contains an odd cycle. Write i(B) = κ^{2n²}(1 + E). We show Q ≥ R^{n−o(n)} and
-E ≤ C n² θⁿ, with R ≥ 0.4639 and θ = 0.45476. So Q > E for large n.
+contains an odd cycle. Write i(B) = κ^{2n²}(1 + E). We show liminf Q^{1/n} ≥ R_f and
+|E| ≤ C n² θⁿ, with R_f > 0.4658 and θ < 0.4548. So Q > E for large n.
 
 Notation: z is the activity (z = 1 unless stated), p = occupation probability,
 n is odd, |x| = x₁ + x₂ for x ∈ Z².
@@ -165,24 +165,71 @@ theorem. ∎
 
 ## 5. The two certified constants
 
-| constant | value | script | output |
-|---|---|---|---|
-| θ = e^{−2T}, contraction (a), (b) | 0.454754 | `scripts/odd_large_n_tilt.py 0.394 0.75 0.57` | `runs/odd_large_n_tilt.txt` |
-| R_f (14-site cosine window) | ≥ 0.463941 | `scripts/odd_large_n_cov.py 14 17 14` | `runs/odd_large_n_cov.txt` |
+Run `python3 scripts/odd_large_n_exact.py` (standard library only). The strict
+inequalities below use rational arithmetic. In particular, the proof only needs
+**one** choice of f in §4.
 
-* **θ:** branch and bound over [0, ½]³. On a cell, p_u is bounded at the lower
-  corner and p_i^{1−β} at the upper corner. Safety margin 10⁻⁹.
-* **R_f:** in the flipped order, plane expectations of monotone local functions
-  lie between those of a finite box with the two extremal boundary conditions
-  (one sublattice fully occupied outside). A 29 × 36 box gives the density in
-  [0.226554, 0.226587] and each |c(j, y)| used to within about 10⁻⁴ near the
-  origin. The transfer matrix only adds and multiplies nonnegative floats, so the
-  relative rounding error is below 10⁻⁹. That is added to every enclosure.
+### The contraction
 
-Both use ordinary floating point with an a-priori error margin, not interval
-arithmetic. The gap 0.4639 vs 0.4548 is about 10⁷ times those margins. The true
-values are further apart: R = 0.4791…, and the exact E below shrinks by about 0.37
-per unit of n.
+Write P(p) = q/(1+q), r = 1−β. Take b_i ≥ a_i for the three weights in §2.
+To enclose e^T, sum its Taylor series through degree 8. The omitted tail lies
+between 0 and (T⁹/9!)/(1−T/10), by the ratio of consecutive terms. The lower
+sum alone gives θ = e^{−2T} < 0.4548.
+
+For each triple the script supplies a positive point x in the cube and rational
+upper bounds y_i ≥ x_i^r and C ≥ P(x)^β, verified by taking 100th powers.
+Set w_i = b_i y_i and S = Σ w_i. By concavity,
+
+    a_i p_i^r ≤ w_i (1 + r (p_i − x_i)/x_i).
+
+The bracket is nonnegative even at p_i = 0. Sum and use 1+u ≤ exp(u).
+Also log P is concave, since s − log(1+exp(s)) is increasing and concave in
+s = Σ log(1−p_i), itself concave. Its tangent at x therefore gives
+
+    P(p)^β Σ a_i p_i^r ≤ C S exp(Σ g_i (p_i − x_i)),
+    g_i = r w_i/(S x_i) − β/((1+q(x))(1−x_i)).
+
+The exponent is at most Δ = Σ max(−g_i x_i, g_i (½−x_i)). The script checks
+0 ≤ Δ < 1 and C S < (1−Δ) times the required bound (1 for each tilt, 0.84
+without tilt). This suffices since exp(Δ) ≤ 1/(1−Δ).
+
+### A finite witness for R_f
+
+Use the 25 weights v_i = min(i+1, 25−i, 10) for 0 ≤ i < 25. Write
+D_j(d) = |c(j,d)| / Var_μ(σ₀). By exchange of axes and the covariance signs,
+D_j(d) is the difference of the probabilities of an increasing event at (d,j)
+given σ₀ = 1 and given σ₀ = 0, in that order. The event is occupation on
+even sites and vacancy on odd sites. This uses the identity
+Cov(X,Y) = Var(X) (E[Y|X=1] − E[Y|X=0]) for a nonconstant binary X.
+
+Let p(s,t,d,j) be that event's probability in [−33,33] × [−10,10] with
+σ₀ = t and every exterior site of parity s occupied, the others vacant.
+In the flipped order s = 0 is the upper boundary and s = 1 the lower.
+With the pin fixed the hard-core constraints still satisfy the FKG lattice
+condition. Condition on the exterior and then average. Monotonicity in
+the boundary gives
+
+    L(d) = max(0, p(1,1,d,1) − p(0,0,d,1)) ≤ D₁(d),
+    U(d) = p(0,1,d,0) − p(1,0,d,0) ≥ D₀(d).
+
+Group ordered pairs of indices by d = |i−i′|. Their weight A(d) is
+Σ_i v_i v_{i+d} over valid indices, doubled for d > 0. The script checks
+
+    R_f ≥ Σ A(d) L(d) / Σ A(d) U(d) > 4658/10000 > θ.
+
+To count configurations, a column mask has no adjacent occupied sites.
+Boundary sites of parity different from s are forced empty. Adjacent columns
+must be disjoint. For incoming counts V(S), form G(U) = Σ_{S ⊇ U} V(S).
+Then the count at mask T is Σ_{U ⊆ T} (−1)^|U| G(U) by inclusion-exclusion.
+Both sums can be done one bit at a time since every submask is valid.
+Reflect the right counts to start the left counts at column zero, apply the
+pin there and propagate to the right. At a given column, multiplying the
+two counts for the same mask counts each configuration once (activity 1).
+
+The older floating-point runs for [the tilt](../runs/odd_large_n_tilt.txt)
+and [a different, 14-site cosine window](../runs/odd_large_n_cov.txt) remain
+numerical cross-checks. The exact argument uses neither their rounding
+margins nor the cosine-window estimate.
 
 **Sanity checks** (`scripts/odd_large_n_check.py`, `runs/odd_large_n_check.txt`):
 
@@ -211,4 +258,4 @@ the exact occupation probability on B for n = 3 at z = 0.2, 0.5, 1 to 10⁻¹⁶
   SPA 49 (1994) 179–197, Thm 2.4 and eq. (3.1)); the self-avoiding-walk tree (Weitz,
   STOC 2006, 140–149). A brief web search found no earlier use of the
   combination or of the theorem. MathSciNet was not searched.
-* **Paper.** The proof is §4.1–4.2 of `paper/hard_squares.tex`.
+* **Paper.** The proof and exact checks are in §4 of `paper/hard_squares.tex`.
