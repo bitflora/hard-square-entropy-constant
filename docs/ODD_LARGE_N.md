@@ -165,7 +165,8 @@ theorem. ∎
 
 ## 5. The two certified constants
 
-Run `python3 scripts/odd_large_n_exact.py` (standard library only). The strict
+Run `python3 scripts/odd_large_n_exact.py` (standard library only; output in
+[`runs/odd_large_n_exact.txt`](../runs/odd_large_n_exact.txt)). The strict
 inequalities below use rational arithmetic. In particular, the proof only needs
 **one** choice of f in §4.
 

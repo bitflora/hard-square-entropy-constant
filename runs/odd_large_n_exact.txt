@@ -1,0 +1,2 @@
+Contractions verified, theta < 0.4548
+R_f > 0.4658, lower bound rounded down to millionths: 465881
