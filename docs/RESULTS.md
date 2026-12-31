@@ -342,7 +342,9 @@ their `.log`s, `runs/rot_big_cmp.txt` and `runs/rot_big_extrap.txt`.
 
 At n ≥ 8300 the differences fall below the 10⁻¹⁷⁵ truncation of KAPPA.txt,
 so the logs and ratios there are no longer meaningful. The comparison uses
-the 223-digit CSV values directly.
+the 223-digit CSV values directly. At n = 10 000 the axis value exceeds the
+truncated reference (KAPPA.txt − κ_C = −5.55·10⁻¹⁷⁶), so `scripts/rot_extrap.py`
+prints `n/a` for that log and ratio.
 
 * **All 175 decimals confirmed.** E(8300) already matches every decimal of
   KAPPA.txt, and κ_R(10 000) alone matches all 175. E(8300) and E(10 000)

@@ -81,7 +81,8 @@ lower bound, and density. Stderr shows the time split per phase.
 | `src/vumps.rs` | VUMPS cross-check: variational uniform MPS for the row transfer matrix in the same spin-sector form, restarted Arnoldi eigensolvers, bond expansion, checkpoints |
 | `src/ctmrg_rot.rs` | rotated-lattice CTMRG: odd sublattice summed out, Baxter CTM of the resulting 2-state IRF model on the even sublattice (corners bounded by diagonals of Z²), κ = √κ_face, checkpoints |
 | `scripts/ctm_rot_proto.py` | f64 numpy prototype of the rotated-lattice CTMRG |
-| `scripts/compare_rot.py`, `scripts/rot_extrap.py` | per-size comparison of rotated and axis CTMRG; the combination 2κ_R − κ_C |
+| `scripts/compare_rot.py`, `scripts/rot_extrap.py` | per-size comparison of rotated and axis CTMRG; the combination 2κ_R − κ_C (`scripts/test_rot_extrap.py` tests it) |
+| `scripts/odd_large_n_exact.py` | exact rational/integer check of the two inequalities in ODD_LARGE_N.md §5 (standard library only) |
 | `scripts/vumps_proto.py` | f64 numpy prototype of the VUMPS equations |
 | `scripts/compare_vumps.py` | per-size comparison of VUMPS κ(χ) with CTMRG κ(n) and KAPPA.txt |
 | `scripts/analyze.py` | convergence fits, error law, time/RAM/disk projections |
